@@ -246,7 +246,7 @@
     if (!pending.length) return;
 
     pending.forEach(function (d) {
-      if (MOCK.drugs.some(function (x) { return x.code === d.code; })) return;
+      /* 不再按品种编码去重：选择现有品种新增的药品会复用品种编码，需正常导入 */
       if (d.insClass && d.insClass !== "—") {
         MOCK.insMap[d.id] = { leaf: d.insClass, path: d.insClass };
       }
@@ -644,13 +644,13 @@
         egSelect("拆零-发药单位", d.splitUnit, SPLIT_UNITS, ' data-sk="splitUnit"', !d.splitOn) +
         egInput("拆零-发药系数", d.splitFactor, "正整数", ' data-sk="splitFactor"', !d.splitOn);
     } else if (editable && lockBase) {
-      /* 编辑品规：允许拆零之前的字段只读 */
+      /* 编辑品规：品规编码 / 制剂单位 / 最小换算系数 / 最小包装单位 创建后不可修改，其余可编辑 */
       attrGrid =
         egRead("品规编码", d.code || "—", true) +
-        egRead("药品规格", d.title) +
-        egRead("制剂规格", d.formSpec) +
-        egRead("基本剂量", d.basicDose) +
-        egRead("剂量单位", d.doseUnit) +
+        egInput(R + "药品规格", d.title, "如：0.25g * 24粒/盒", ' data-sk="title"') +
+        egInput("制剂规格", d.formSpec, "如：0.25g", ' data-sk="formSpec"') +
+        egInput(R + "基本剂量", d.basicDose, "如：0.25", ' data-sk="basicDose"') +
+        egSelect(R + "剂量单位", d.doseUnit || "g", DOSE_UNITS, ' data-sk="doseUnit"') +
         egRead("制剂单位", d.prepUnit) +
         egRead("最小换算系数", d.minFactor) +
         egRead("最小包装单位", d.minPkgUnit) +
@@ -1177,11 +1177,11 @@
         '<div class="eg-grid">' +
           egRead("品种编码", drug.code, true) +
           egRead("品种名称", drug.name) +
-          egRead("药品名称", drugName) +
+          egInput("药品名称", drugName, "如：阿莫西林胶囊（阿莫仙），商品名写在括号内", ' data-ek="drugName"') +
           egInput("药品拼音码", drug.py === "—" ? "" : drug.py, "如：AMXLJN", ' data-ek="py"') +
           egRead("药品种类", drug.kind) +
           egRead("药品分类", drug.category) +
-          egRead("剂型", drug.form) +
+          egInput("剂型", drug.form === "—" ? "" : drug.form, "如：胶囊剂", ' data-ek="form"') +
           egInput("药品英文名", drug.en === "—" ? "" : drug.en, "如：Amoxicillin Capsules", ' data-ek="en"') +
           egCell("医保药品分类",
             '<input class="input casc-input" id="e_ins" readonly value="' + esc(ins ? ins.leaf : (drug.insClass || "")) +
@@ -1212,6 +1212,22 @@
     var drug = es.drug;
     var body = $("drawerBody");
 
+    /* 药品名称：品种名称前缀不可改，仅商品名（括号内）可编辑 */
+    var dn = body.querySelector('[data-ek="drugName"]').value.trim();
+    if (!dn) { toast("药品名称不能为空"); return; }
+    if (dn === drug.name) {
+      delete MOCK.tradeNames[drug.id];
+    } else {
+      var pre = drug.name + "（";
+      var tname = (dn.indexOf(pre) === 0 && dn.slice(-1) === "）") ? dn.slice(pre.length, -1) : "";
+      if (!tname || tname.indexOf("（") > -1) {
+        toast("药品名称需以品种名称开头，商品名写在括号内，如：" + drug.name + "（商品名）");
+        return;
+      }
+      MOCK.tradeNames[drug.id] = tname;
+    }
+
+    drug.form = body.querySelector('[data-ek="form"]').value.trim() || drug.form;
     drug.py = body.querySelector('[data-ek="py"]').value.trim().toUpperCase() || "—";
     drug.en = body.querySelector('[data-ek="en"]').value.trim() || "—";
     drug.ddd = body.querySelector('[data-ek="ddd"]').value.trim();

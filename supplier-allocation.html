@@ -483,12 +483,10 @@
   function renderSupInfo() {
     var sup = SUP_BY[D.supplier];
     if (!sup) {
-      $("supInfo").innerHTML = '<span class="sa-sup-tip">选择供应商后可查看联系人与供货区域</span>';
+      $("supInfo").innerHTML = '<span class="sa-sup-tip">请在上方选择供应商</span>';
       return;
     }
-    $("supInfo").innerHTML =
-      '<div>联系人：' + esc(sup.contact) + ' · ' + esc(sup.phone) + '</div>' +
-      '<div>供货区域：' + esc(sup.area) + ' · 类型：' + esc(sup.type) + '</div>';
+    $("supInfo").innerHTML = '';
   }
 
   function applyAssign() {

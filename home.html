@@ -239,7 +239,7 @@
 }
 .hm-mode-item:hover { color: var(--primary-dark); background: var(--primary-lighter); }
 .hm-mode-item.is-on { background: var(--primary-light); color: var(--primary-dark); font-weight: 500; }
-.hm-top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.hm-top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: 28px; }
 .hm-trow {
   position: relative;
   display: grid;

@@ -47,8 +47,8 @@
       <!-- 标题行：收费种类 + 目录类别（左），快捷对照 / 一键上传（右） -->
       <div class="page-head">
         <div class="page-head-left">
-          <label class="ph-label">收费种类</label>
-          <select class="select mi-sel" id="feeType">
+          <label class="ph-label" style="display: none;">收费种类</label>
+          <select class="select mi-sel" id="feeType" style="display: none;">
             <option value="国家医保">国家医保</option>
             <option value="省医保">省医保</option>
           </select>
@@ -662,7 +662,8 @@
       var flt = q.resFilter || "";
       var heads = fids.map(function (fid) {
         var f = FIELDS.filter(function (x) { return x.id === fid; })[0];
-        return '<th>系统 · ' + f.sys + '</th><th>医保 · ' + f.ins + '</th>';
+        var sysCls = fid === "name" ? ' class="mi-sticky mi-sticky-sys"' : '';
+        return '<th' + sysCls + '>系统 · ' + f.sys + '</th><th>医保 · ' + f.ins + '</th>';
       }).join("");
       var vlist = q.list.filter(function (it) {
         var t = it.cands.length === 1 ? "ok" : (it.cands.length > 1 ? "multi" : "none");
@@ -671,17 +672,18 @@
       var body = vlist.map(function (it) {
         var c = it.cands[0] || null;
         var cells = fids.map(function (fid) {
-          return '<td title="' + esc(sysVal(fid, it.row)) + '">' + esc(sysVal(fid, it.row) || "—") + '</td>' +
+          var sysCls = fid === "name" ? ' class="mi-sticky mi-sticky-sys"' : '';
+          return '<td' + sysCls + ' title="' + esc(sysVal(fid, it.row)) + '">' + esc(sysVal(fid, it.row) || "—") + '</td>' +
             '<td title="' + esc(c ? insVal(fid, c) : "") + '">' + (c ? esc(insVal(fid, c) || "—") : '<span class="sub">—</span>') + '</td>';
         }).join("");
         var res;
         if (it.cands.length === 1) res = '<span class="mi-result-txt is-ok">唯一命中</span>';
         else if (it.cands.length > 1) res = '<span class="mi-result-txt is-warn">多条候选（' + it.cands.length + '）</span>';
         else res = '<span class="mi-result-txt is-none">未命中</span>';
-        return '<tr><td class="mi-sticky">' + res + '</td><td>' + esc(it.row.drug.name) + '</td>' + cells + '</tr>';
+        return '<tr><td class="mi-sticky">' + res + '</td>' + cells + '</tr>';
       }).join("");
       if (!vlist.length) {
-        body = '<tr><td colspan="' + (fids.length * 2 + 2) + '" class="empty-cell">没有该匹配结果的数据</td></tr>';
+        body = '<tr><td colspan="' + (fids.length * 2 + 1) + '" class="empty-cell">没有该匹配结果的数据</td></tr>';
       }
 
       panel =
@@ -704,8 +706,7 @@
                     '<button type="button" class="mi-res-item' + (flt === "multi" ? " is-on" : "") + '" data-rf="multi">多条候选</button>' +
                     '<button type="button" class="mi-res-item' + (flt === "none" ? " is-on" : "") + '" data-rf="none">未命中</button>' +
                   '</div>' : "") +
-              '</th>' +
-              '<th class="mi-c-name">药品名称</th>' + heads +
+              '</th>' + heads +
             '</tr></thead>' +
             '<tbody>' + body + '</tbody>' +
           '</table></div>' +

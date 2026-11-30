@@ -3597,6 +3597,24 @@ input, select { font-family: inherit; font-size: inherit; }
 .mi-preview-wrap thead th.mi-sticky { z-index: 4; background: var(--table-head); }
 .mi-preview-wrap tbody tr:nth-child(even) td.mi-sticky { background: var(--table-even); }
 .mi-preview-wrap tbody tr:hover td.mi-sticky { background: var(--table-hover); }
+/* 匹配预览：系统·药品名称列固定在匹配结果列右侧 */
+.mi-preview-wrap td.mi-sticky {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mi-preview-wrap .mi-sticky-sys {
+  left: 121px;
+  width: 180px;
+  min-width: 180px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .mi-result-txt { font-size: 12px; }
 .mi-result-txt.is-ok { color: var(--success); }
 .mi-result-txt.is-warn { color: var(--warning); }

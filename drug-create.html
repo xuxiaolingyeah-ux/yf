@@ -595,6 +595,7 @@
         viVal("国家药品名称", v.nationalName || "—") +
         viVal("国家药品ID", v.nationalId || "—") +
         viVal("批准文号", v.approval || "—") +
+        viVal("可用标识", v.name ? (v.available || "是") : "—") +
         viVal("进药价格", v.price ? v.price + " 元" : "—") +
         viVal("进口标识", v.imported || "—") +
         viVal("集采标识", v.collect ? "是" : "否") +
@@ -615,6 +616,7 @@
       viVal("国家药品名称", v.nationalName || "—") +
       viVal("国家药品ID", v.nationalId || "—") +
       viVal("批准文号", v.approval || "—") +
+      viVal("可用标识", v.name ? (v.available || "是") : "—") +
       viField("进药价格",
         '<input class="input" data-si="' + si + '" data-vi="' + vi + '" data-vk="price" value="' + esc(v.price) + '" placeholder="元">') +
       viField("进口标识",
@@ -681,6 +683,7 @@
     v.name = src.name;
     v.drugCode = v.drugCode || "";
     v.approval = src.approval;
+    v.available = src.available || "是";
     v.nationalId = src.nationalId;
     v.nationalName = src.nationalName;
     v.imported = v.imported || "否";
@@ -852,6 +855,7 @@
           return {
             name: v.name, drugCode: v.drugCode || "—",
             approval: v.approval || "—", imported: v.imported || "否",
+            available: v.available || "是",
             minPkgUnit: s.minPkgUnit || "—",
             pkgFactor: v.pkgFactor || "—", pkgUnit: v.pkgUnit || "—", pkgSpec: v.pkgSpec || "—",
             purchase: v.purchase || "—", standardCode: v.standardCode || "—",

@@ -475,10 +475,10 @@
       vendHtml =
         '<table class="gt vend2">' +
           '<colgroup>' +
-            '<col style="width:108px"><col><col style="width:64px"><col style="width:112px"><col style="width:112px">' +
+            '<col style="width:108px"><col><col style="width:64px"><col style="width:112px"><col style="width:64px"><col style="width:140px">' +
           '</colgroup>' +
           '<thead><tr>' +
-            '<th>药品编码</th><th>生产企业</th><th>进口标识</th><th>批准文号</th>' +
+            '<th>药品编码</th><th>生产企业</th><th>进口标识</th><th>批准文号</th><th>可用标识</th>' +
             '<th class="frzn s2">操作</th>' +
           '</tr></thead>' +
           '<tbody>' +
@@ -488,6 +488,7 @@
                 '<td class="nm" title="' + esc(v.name) + '">' + esc(v.name) + '</td>' +
                 '<td>' + esc(v.imported || "否") + '</td>' +
                 '<td title="' + esc(v.approval || "") + '">' + esc(v.approval || "—") + '</td>' +
+                '<td>' + esc(v.available || "是") + '</td>' +
                 '<td class="frzn s2">' +
                   '<button class="link-btn" data-act="vendor-detail" data-si="' + state.activeSpec + '" data-vi="' + vi + '">详情</button>' +
                   '<button class="link-btn" data-act="vendor-edit" data-si="' + state.activeSpec + '" data-vi="' + vi + '">编辑</button>' +
@@ -830,6 +831,7 @@
       nationalName: m.nationalName || "—",
       nationalId: m.nationalId || "—",
       approval: v.approval || "—",
+      available: v.available || m.available || "是",
       minPkgUnit: v.minPkgUnit || (spec && spec.minPkgUnit) || "",
       pkgFactor: v.pkgFactor || (spec && spec.pkgFactor) || "",
       pkgUnit: v.pkgUnit || (spec && spec.pkgUnit) || "",
@@ -856,6 +858,7 @@
               egRead("国家药品名称", d.nationalName) +
               egRead("国家药品ID", d.nationalId, true) +
               egRead("批准文号", d.approval, true) +
+              egRead("可用标识", d.available || "是", true) +
               egInput("进药价格", d.price, "如：12.50", at + 'price"') +
               egSwitch("进口标识", d.imported === "是", at + 'imported"') +
               egSwitch("集采标识", d.centralized, at + 'centralized"') +
@@ -874,6 +877,7 @@
             egRead("国家药品名称", d.nationalName) +
             egRead("国家药品ID", d.nationalId, true) +
             egRead("批准文号", d.approval, true) +
+            egRead("可用标识", d.available || "是", true) +
             egRead("进药价格", d.price ? d.price + " 元" : "—") +
             egRead("进口标识", d.imported) +
             egRead("集采标识", d.centralized ? "是" : "否") +
@@ -975,7 +979,7 @@
   /* 新增厂商：直接右侧抽屉；第一个字段为企业（必填、可搜索），选中后自动带出国家药品库信息 */
   function vendorCreateDraft() {
     return {
-      name: "", drugCode: "", nationalName: "", nationalId: "", approval: "",
+      name: "", drugCode: "", nationalName: "", nationalId: "", approval: "", available: "",
       pkgSpec: "", pkgFactor: "", pkgUnit: "", minPkgUnit: "",
       standardCode: "", imported: "否", price: "",
       centralized: false, centralType: "国家集采", purchaseType: "阳光采购",
@@ -999,6 +1003,7 @@
           egRead("国家药品名称", picked ? d.nationalName : "—", false, "ck-nationalName") +
           egRead("国家药品ID", picked ? d.nationalId : "—", true, "ck-nationalId") +
           egRead("批准文号", picked ? d.approval : "—", true, "ck-approval") +
+          egRead("可用标识", picked ? (d.available || "是") : "—", true, "ck-available") +
           egSwitch("进口标识", d.imported === "是", ' data-vk="imported"') +
           egInput("进药价格", d.price, "如：12.50", ' data-vk="price"', !picked) +
           egSwitch("集采标识", d.centralized, ' data-vk="centralized"' + (picked ? "" : " disabled")) +
@@ -1038,6 +1043,7 @@
     d.nationalName = m.nationalName || "—";
     d.nationalId = m.nationalId || "—";
     d.approval = m.approval || "—";
+    d.available = m.available || "是";
     d.standardCode = m.standardCode || "—";
     editState.picked = editState.options.indexOf(m);
 
@@ -1100,6 +1106,7 @@
     spec.vendors.push({
       name: d.name,
       approval: d.approval,
+      available: d.available || "是",
       minPkgUnit: d.minPkgUnit,
       pkgFactor: d.pkgFactor,
       pkgUnit: d.pkgUnit,

@@ -79,13 +79,13 @@ window.MOCK = {
 
   /* 企业库（生产企业选择来源；批准文号等为系统自动带出） */
   vendors: [
-    { name: "华北制药股份有限公司", approval: "H13023917", nationalId: "86900010000123", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690001000012301" },
-    { name: "哈药集团制药总厂", approval: "H23021568", nationalId: "86900020000456", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690002000045602" },
-    { name: "石药集团中诺药业（石家庄）有限公司", approval: "H13021234", nationalId: "86900030000789", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690003000078903" },
-    { name: "山东鲁抗医药股份有限公司", approval: "H37023344", nationalId: "86900040000221", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690004000022104" },
-    { name: "珠海联邦制药股份有限公司中山分公司", approval: "H44021045", nationalId: "86900050000666", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690005000066605" },
-    { name: "上海信谊药厂有限公司", approval: "H31020315", nationalId: "86900060000321", nationalName: "头孢克肟分散片", imported: "否", standardCode: "8690006000032106" },
-    { name: "GLAXOSMITHKLINE S.p.A.", approval: "H20150321", nationalId: "86900070000777", nationalName: "阿莫西林克拉维酸钾片", imported: "是", standardCode: "8690007000077707" }
+    { name: "华北制药股份有限公司", approval: "H13023917", nationalId: "86900010000123", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690001000012301", available: "是" },
+    { name: "哈药集团制药总厂", approval: "H23021568", nationalId: "86900020000456", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690002000045602", available: "是" },
+    { name: "石药集团中诺药业（石家庄）有限公司", approval: "H13021234", nationalId: "86900030000789", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690003000078903", available: "否" },
+    { name: "山东鲁抗医药股份有限公司", approval: "H37023344", nationalId: "86900040000221", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690004000022104", available: "是" },
+    { name: "珠海联邦制药股份有限公司中山分公司", approval: "H44021045", nationalId: "86900050000666", nationalName: "阿莫西林胶囊", imported: "否", standardCode: "8690005000066605", available: "是" },
+    { name: "上海信谊药厂有限公司", approval: "H31020315", nationalId: "86900060000321", nationalName: "头孢克肟分散片", imported: "否", standardCode: "8690006000032106", available: "是" },
+    { name: "GLAXOSMITHKLINE S.p.A.", approval: "H20150321", nationalId: "86900070000777", nationalName: "阿莫西林克拉维酸钾片", imported: "是", standardCode: "8690007000077707", available: "否" }
   ],
 
   drugs: [

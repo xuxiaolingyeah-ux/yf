@@ -1291,6 +1291,8 @@ input, select { font-family: inherit; font-size: inherit; }
   box-shadow: 0 8px 24px rgba(15, 23, 42, .12); display: none;
 }
 .vd-menu.is-open { display: block; }
+/* 加宽版下拉（如品种名称搜索）：突破输入框宽度限制，输入框本身不变窄 */
+.vd-menu.vd-menu-wide { right: auto; width: max-content; min-width: 420px; max-width: 640px; }
 .vd-opt { padding: 8px 12px; font-size: 13px; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vd-opt:hover { background: var(--primary-lighter); }
 .vd-sub { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }

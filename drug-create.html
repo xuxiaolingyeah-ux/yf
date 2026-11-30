@@ -95,12 +95,15 @@
                         <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
                       </svg>
                     </div>
-                    <input class="input is-readonly" id="fCode" value="—" readonly>
+                    <input class="input is-readonly" id="fCode" value="" placeholder="选择品种带出；新品种保存时自动生成" readonly>
                   </div>
                 </div>
                 <div class="form-item">
                   <label class="form-label"><span class="req">*</span>品种名称</label>
-                  <input class="input" id="fName" placeholder="如：阿莫西林" autocomplete="off">
+                  <div class="vd-wrap">
+                    <input class="input" id="fName" placeholder="输入品种名搜索选择；无匹配则直接作为新品种" autocomplete="off">
+                    <div class="vd-menu vd-menu-wide" id="fNameMenu"></div>
+                  </div>
                 </div>
                 <div class="form-item">
                   <label class="form-label"><span class="req">*</span>药品名称</label>
@@ -243,6 +246,76 @@
     return out;
   }
 
+  /* ================= 品种：下拉搜索选择 / 直接输入新品种 ================= */
+  ST.variety = null; /* 已选中的现有品种 { code, name, category, py } */
+
+  function pendingList() {
+    try { return JSON.parse(sessionStorage.getItem("pendingDrugs") || "[]"); }
+    catch (e) { return []; }
+  }
+
+  /* 现有品种清单：按品种编码去重（含本次会话已新增、尚未导入目录的药品） */
+  function varietyList() {
+    var seen = {}, out = [];
+    function add(d) {
+      if (!d || !d.code || d.code === "—" || seen[d.code]) return;
+      seen[d.code] = true;
+      out.push({ code: d.code, name: d.name || "", category: d.category || "", py: d.py || "" });
+    }
+    MOCK.drugs.forEach(add);
+    pendingList().forEach(add);
+    return out;
+  }
+
+  /* 品种编码自动生成：现有最大编码 + 1（新品种保存时使用） */
+  function nextVarCode() {
+    var max = 0;
+    function scan(d) {
+      var n = parseInt(d && d.code, 10);
+      if (!isNaN(n) && n > max) max = n;
+    }
+    MOCK.drugs.forEach(scan);
+    pendingList().forEach(scan);
+    return String(max + 1);
+  }
+
+  /* 品种下拉：按品种编码 / 品种中文名 / 拼音码搜索 */
+  function renderVarMenu(kw) {
+    var menu = $("fNameMenu");
+    var list = varietyList().filter(function (v) {
+      if (!kw) return true;
+      var k = kw.toUpperCase();
+      return v.code.indexOf(kw) >= 0 || v.name.indexOf(kw) >= 0 ||
+        (v.py && v.py.toUpperCase().indexOf(k) >= 0);
+    });
+    menu.innerHTML = list.length
+      ? list.map(function (v) {
+          return '<div class="vd-opt" data-vcode="' + esc(v.code) + '">' +
+            '<span>' + esc(v.name) + '</span>' +
+            '<span class="vd-sub">' + esc(v.code) + (v.category ? " · " + esc(v.category) : "") + '</span></div>';
+        }).join("")
+      : '<div class="vd-empty">没有匹配的品种，将直接作为新品种创建</div>';
+    menu.classList.add("is-open");
+  }
+
+  function closeVarMenu() { $("fNameMenu").classList.remove("is-open"); }
+
+  function pickVariety(v) {
+    ST.variety = v;
+    $("fName").value = v.name;
+    $("fCode").value = v.code;
+    $("fClass").value = v.category || "";
+    closeVarMenu();
+    toast("已选择现有品种，品种编码 " + v.code + "；修改品种名称或药品分类将视为新品种");
+  }
+
+  /* 选中现有品种后，若修改了品种名称或药品分类 → 视为新品种，品种编码清空 */
+  function breakVariety() {
+    if (!ST.variety) return;
+    ST.variety = null;
+    $("fCode").value = "";
+  }
+
   /* ================= 级联选择器 ================= */
   var casc = { panel: null, path: [], anchor: null, tree: null, onPick: null };
 
@@ -319,6 +392,9 @@
       o.textContent = k;
       $("fKind").appendChild(o);
     });
+
+    /* 品种编码：默认为空（选中现有品种时带出；新品种保存时自动生成） */
+    $("fCode").value = "";
 
     $("flagGrid").innerHTML = FLAGS.map(function (f) {
       var extra = f.lv
@@ -789,7 +865,7 @@
 
     var drug = {
       id: id,
-      code: ST.base.code,
+      code: ST.base.code || nextVarCode(), /* 新品种：保存时自动生成品种编码 */
       name: ST.base.drugName || ST.base.name,
       py: ST.base.py,
       en: ST.base.en || "—",
@@ -845,13 +921,38 @@
 
     // 级联
     $("fClass").addEventListener("click", function () {
-      openCasc(this, MOCK.classTree, function (name) { ST.base.cls = name; });
+      openCasc(this, MOCK.classTree, function (name) {
+        if (ST.variety && name !== ST.variety.category) {
+          breakVariety();
+          toast("药品分类已修改，将作为新品种创建，品种编码保存时自动生成");
+        }
+        ST.base.cls = name;
+      });
     });
     $("fForm").addEventListener("click", function () {
       openCasc(this, MOCK.formTree, function (name) { ST.base.form = name; });
     });
     $("fIns").addEventListener("click", function () {
       openCasc(this, MOCK.insTree, function (name) { ST.base.ins = name; });
+    });
+
+    // 品种名称：下拉搜索选择现有品种，或直接输入新品种名
+    $("fName").addEventListener("focus", function () {
+      renderVarMenu(this.value.trim());
+    });
+    $("fName").addEventListener("input", function () {
+      breakVariety();
+      renderVarMenu(this.value.trim());
+    });
+    $("fName").addEventListener("blur", function () {
+      setTimeout(closeVarMenu, 160);
+    });
+    $("fNameMenu").addEventListener("mousedown", function (e) {
+      e.preventDefault(); /* 防止 blur 先于选项 click 触发 */
+      var o = e.target.closest("[data-vcode]");
+      if (!o) return;
+      var v = varietyList().filter(function (x) { return x.code === o.getAttribute("data-vcode"); })[0];
+      if (v) pickVariety(v);
     });
 
     // 步骤按钮

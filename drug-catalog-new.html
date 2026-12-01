@@ -480,7 +480,6 @@
     { key: "highAlert",  name: "高警示药品", levels: ["A 级", "B 级", "C 级"] },
     { key: "allergy",    name: "过敏药物",   levels: ["青霉素类", "头孢菌素类", "磺胺类", "其他"] },
     { key: "skinTest",   name: "是否皮试" },
-    { key: "longTerm",   name: "长处方" },
     { key: "otc",        name: "OTC" }
   ];
   function flagState(d, f) {
@@ -1026,7 +1025,7 @@
   var TPL_COLS = [
     "品种编码", "品种名称", "药品名称", "拼音码", "药品英文名", "药品种类", "药品分类", "剂型",
     "医保药品分类", "DDD", "DDD单位", "精神药品", "毒性药品", "麻醉药品", "抗菌药物", "抗肿瘤药物",
-    "高警示药品", "过敏药物", "是否皮试", "长处方", "OTC", "状态",
+    "高警示药品", "过敏药物", "是否皮试", "OTC", "状态",
     "规格编码", "药品规格", "制剂规格", "基本剂量", "剂量单位", "制剂单位", "最小换算系数",
     "包装规格", "最小包装单位", "包装系数", "包装单位", "包装材质", "允许拆零", "拆零-发药单位", "拆零-发药系数",
     "生产企业名称", "批准文号", "进口标识", "采购类型"
@@ -1256,7 +1255,6 @@
             highAlert: get("高警示药品") ? String(get("高警示药品")).charAt(0) : "",
             allergy: allergy,
             skinTest: isTrue(get("是否皮试")),
-            longTerm: isTrue(get("长处方")),
             otc: isTrue(get("OTC")),
             centralized: "", negotiated: false,
             emergency: false, keyMonitor: false, rare: false,

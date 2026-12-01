@@ -106,7 +106,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "限制使用级", antitumor: "", highAlert: "",
-        allergy: ["青霉素类"], skinTest: true, longTerm: false,
+        allergy: ["青霉素类"], skinTest: true,
         otc: false, essential: true, ins: true,
         centralized: "国家集采", negotiated: false,
         emergency: false, keyMonitor: false, rare: false,
@@ -169,7 +169,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "限制使用级", antitumor: "", highAlert: "",
-        allergy: ["青霉素类"], skinTest: true, longTerm: false,
+        allergy: ["青霉素类"], skinTest: true,
         otc: false, essential: true, ins: true,
         centralized: "省级集采", negotiated: false,
         emergency: false, keyMonitor: false, rare: false,
@@ -217,7 +217,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "限制使用级", antitumor: "", highAlert: "B级",
-        allergy: ["青霉素类"], skinTest: true, longTerm: false,
+        allergy: ["青霉素类"], skinTest: true,
         otc: false, essential: false, ins: true,
         centralized: "", negotiated: false,
         emergency: true, keyMonitor: false, rare: false,
@@ -255,7 +255,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "限制使用级", antitumor: "", highAlert: "",
-        allergy: ["青霉素类"], skinTest: true, longTerm: false,
+        allergy: ["青霉素类"], skinTest: true,
         otc: false, essential: false, ins: true,
         centralized: "国家集采", negotiated: false,
         emergency: false, keyMonitor: false, rare: false,
@@ -302,7 +302,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "限制使用级", antitumor: "", highAlert: "",
-        allergy: ["头孢菌素类"], skinTest: false, longTerm: false,
+        allergy: ["头孢菌素类"], skinTest: false,
         otc: false, essential: true, ins: true,
         centralized: "国家集采", negotiated: false,
         emergency: false, keyMonitor: false, rare: false,
@@ -350,7 +350,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "", antitumor: "", highAlert: "",
-        allergy: [], skinTest: false, longTerm: true,
+        allergy: [], skinTest: false,
         otc: true, essential: true, ins: true,
         centralized: "国家集采", negotiated: false,
         emergency: false, keyMonitor: false, rare: false,
@@ -390,7 +390,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "", antitumor: "", highAlert: "",
-        allergy: [], skinTest: false, longTerm: false,
+        allergy: [], skinTest: false,
         otc: true, essential: false, ins: true,
         centralized: "", negotiated: true,
         emergency: false, keyMonitor: false, rare: false,
@@ -427,7 +427,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "", antitumor: "", highAlert: "",
-        allergy: [], skinTest: false, longTerm: false,
+        allergy: [], skinTest: false,
         otc: false, essential: false, ins: true,
         centralized: "", negotiated: false,
         emergency: false, keyMonitor: false, rare: false,
@@ -465,7 +465,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: false,
         antibiotic: "", antitumor: "", highAlert: "",
-        allergy: [], skinTest: false, longTerm: false,
+        allergy: [], skinTest: false,
         otc: false, essential: false, ins: true,
         centralized: "", negotiated: false,
         emergency: false, keyMonitor: true, rare: false,
@@ -502,7 +502,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: false, narcotic: true,
         antibiotic: "", antitumor: "", highAlert: "高警示药品",
-        allergy: [], skinTest: false, longTerm: false,
+        allergy: [], skinTest: false,
         otc: false, essential: true, ins: true,
         centralized: "", negotiated: false,
         emergency: false, keyMonitor: true, rare: false,
@@ -539,7 +539,7 @@ window.MOCK = {
       marks: {
         spirit: "第二类精神药品", toxic: false, narcotic: false,
         antibiotic: "", antitumor: "", highAlert: "高警示药品",
-        allergy: [], skinTest: false, longTerm: false,
+        allergy: [], skinTest: false,
         otc: false, essential: true, ins: true,
         centralized: "", negotiated: false,
         emergency: false, keyMonitor: true, rare: false,
@@ -576,7 +576,7 @@ window.MOCK = {
       marks: {
         spirit: "", toxic: true, narcotic: false,
         antibiotic: "", antitumor: "", highAlert: "高警示药品",
-        allergy: [], skinTest: false, longTerm: false,
+        allergy: [], skinTest: false,
         otc: false, essential: false, ins: true,
         centralized: "", negotiated: false,
         emergency: false, keyMonitor: true, rare: false,

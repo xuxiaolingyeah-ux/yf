@@ -330,7 +330,6 @@
       { t: m.highAlert ? "高警示药品 " + m.highAlert + " 级" : "高警示药品", on: !!m.highAlert },
       { t: m.allergy.length ? "过敏药物·" + m.allergy.join("/") : "过敏药物", on: m.allergy.length > 0 },
       { t: "皮试", on: m.skinTest },
-      { t: "长处方", on: m.longTerm },
       { t: "OTC", on: m.otc }
     ];
   }
@@ -482,7 +481,6 @@
     { key: "highAlert",  name: "高警示药品", levels: ["A 级", "B 级", "C 级"] },
     { key: "allergy",    name: "过敏药物",   levels: ["青霉素类", "头孢菌素类", "磺胺类", "其他"] },
     { key: "skinTest",   name: "是否皮试" },
-    { key: "longTerm",   name: "长处方" },
     { key: "otc",        name: "OTC" }
   ];
 
@@ -997,7 +995,6 @@
     { key: "highAlert", name: "高警示药品", levels: ["A 级", "B 级", "C 级"] },
     { key: "allergy",   name: "过敏药物",   levels: ["青霉素类", "头孢菌素类", "磺胺类", "其他"] },
     { key: "skinTest",  name: "是否皮试" },
-    { key: "longTerm",  name: "长处方" },
     { key: "otc",       name: "OTC" }
   ];
 

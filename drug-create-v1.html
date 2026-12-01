@@ -220,7 +220,6 @@
     { key: "highAlert",  name: "高警示药品", lv: ["A 级", "B 级", "C 级"], ph: "选择级别" },
     { key: "allergy",    name: "过敏药物",   lv: ["青霉素类抗生素", "磺胺类抗生素", "头孢类抗生素", "含碘药品", "酒精", "镇静麻醉剂", "其他药物过敏源"], ph: "选择过敏源" },
     { key: "skinTest",   name: "是否皮试" },
-    { key: "longTerm",   name: "长处方" },
     { key: "otc",        name: "OTC" }
   ];
   FLAGS.forEach(function (f) { ST.flags[f.key] = { on: false, lv: f.lv ? f.lv[0] : "" }; });

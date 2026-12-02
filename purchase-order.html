@@ -5,24 +5,14 @@
 <title>采购订单 · 区域药房协同管理系统</title>
 <link rel="stylesheet" href="styles.css">
 <style>
-/* 订单明细展开：同订单多明细行，订单级列 rowspan 合并（列 = 省平台接口字段，不含药品信息） */
-.ord-table { table-layout: fixed; min-width: 1090px; }
+/* 一行 = 一条订单明细；订单级列（订单号/计划单号/提交时间）按行展示，重复内容照常重复 */
+.ord-table { table-layout: fixed; min-width: 1600px; }
 .ord-table th, .ord-table td { overflow: hidden; }
 .ord-table .cell-ellipsis { max-width: none; width: 100%; }
-/* 关闭全局斑马纹：合并单元格跨行，隔行变色会把同一订单切成两截 */
-.ord-table tbody tr:nth-child(even) { background: #fff; }
-.ord-table tbody tr:hover { background: #fff; }
-.ord-table tbody tr:nth-child(even):hover { background: #fff; }
-/* 订单级列（rowspan 合并）：浅灰蓝底衬区分「订单」与「明细」两个层级 */
-.ord-table td.ord-grp {
-  vertical-align: top;
-  background: var(--table-even);
-}
-.ord-table tr.ord-first > td { border-top: 1px solid var(--border); }
-.ord-table tr.ord-first:first-child > td { border-top: none; }
 .ord-table td.ord-time { white-space: nowrap; }
 .ord-table td.ord-did { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
 .ord-table td.ord-plan-code { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+.ord-table td.ord-dcode { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
 .ord-state { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12.5px; }
 .ord-state > i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .ord-reason { color: var(--text-secondary); }
@@ -123,6 +113,10 @@
               <input class="input" id="fPlanCode" placeholder="请输入采购计划单号" style="width:190px;">
             </div>
             <div class="filter-item">
+              <span class="filter-label">药品</span>
+              <input class="input" id="fDrug" placeholder="药品编码 / 药品名称 / 拼音码" style="width:220px;">
+            </div>
+            <div class="filter-item">
               <span class="filter-label">订单明细状态</span>
               <select class="select" id="fState" style="width:150px;"></select>
             </div>
@@ -132,8 +126,7 @@
             </div>
           </div>
 
-          <!-- 列表：一行 = 一条订单明细；同一订单的订单号 / 采购计划单号合并展示 -->
-          <!-- 列口径 = 省平台接口字段（H005/H006/H008），药品信息不在此展示 -->
+          <!-- 列表：一行 = 一条订单明细；订单级列按行展示，重复内容照常重复 -->
           <div class="pa-list-wrap">
             <table class="data-table pur-table ord-table">
               <thead>
@@ -141,7 +134,11 @@
                   <th style="width:150px;">省平台订单号</th>
                   <th style="width:150px;">采购计划单号</th>
                   <th style="width:130px;">订单提交时间</th>
-                  <th style="width:160px;">订单明细编号</th>
+                  <th style="width:155px;">订单明细编号</th>
+                  <th style="width:110px;">药品编码</th>
+                  <th>药品名称</th>
+                  <th style="width:150px;">药品规格</th>
+                  <th>生产企业</th>
                   <th style="width:115px;">订单明细状态</th>
                   <th style="width:125px;">响应时间</th>
                   <th>响应原因</th>
@@ -208,9 +205,24 @@
     location.href = "purchase-plan.html"; return;
   }
 
-  var state = { code: "", planCode: "", detailState: "", page: 1, size: 10 };
+  var state = { code: "", planCode: "", drug: "", detailState: "", page: 1, size: 10 };
 
   function submitTime(o) { return o.submitTime || o.createdAt || ""; }
+
+  /* 药品拼音码：按药品名称从药品主数据反查（明细数据未带拼音码） */
+  function drugPy(name) {
+    if (!name) return "";
+    var hit = (window.MOCK && MOCK.drugs || []).filter(function (d) { return d.name === name; })[0];
+    return hit ? (hit.py || "") : "";
+  }
+
+  /* 药品筛选：编码 / 名称 / 拼音码 任一命中 */
+  function drugHit(it, kw) {
+    var py = drugPy(it.drugName).toLowerCase();
+    return (it.drugCode || "").toLowerCase().indexOf(kw) > -1 ||
+      (it.drugName || "").toLowerCase().indexOf(kw) > -1 ||
+      py.indexOf(kw) > -1;
+  }
 
   /* ---------------- 列表（按订单分页，行内按明细展开） ---------------- */
   function filtered() {
@@ -220,6 +232,12 @@
       if (state.code && r.code.toLowerCase().indexOf(state.code.toLowerCase()) < 0) return false;
       /* 采购计划单号筛选：订单关联的任一计划单号命中即保留 */
       if (state.planCode && planCodes(r).join(",").toLowerCase().indexOf(state.planCode.toLowerCase()) < 0) return false;
+      /* 药品筛选：订单下任一明细命中（编码/名称/拼音码）即保留该订单 */
+      if (state.drug) {
+        var kw = state.drug.toLowerCase();
+        var dHit = (r.items || []).some(function (it) { return drugHit(it, kw); });
+        if (!dHit) return false;
+      }
       /* 明细状态筛选：订单下任一明细命中即保留该订单 */
       if (state.detailState) {
         var hit = (r.items || []).some(function (it) { return String(it.state) === state.detailState; });
@@ -252,25 +270,29 @@
     }).filter(Boolean);
   }
 
-  /* 订单级单元格（rowspan 合并）：省平台订单号 / 采购计划单号 */
-  function codeCell(o, span) {
-    var sp = span > 1 ? ' rowspan="' + span + '"' : "";
-    return '<td class="ord-grp"' + sp + ">" + esc(o.code) + "</td>";
+  /* 订单级单元格：省平台订单号 / 采购计划单号 / 订单提交时间（按行展示，不做合并） */
+  function codeCell(o) {
+    return "<td>" + esc(o.code) + "</td>";
   }
 
-  function planCell(o, span) {
-    var sp = span > 1 ? ' rowspan="' + span + '"' : "";
+  function planCell(o) {
     var codes = planCodes(o);
     var inner = codes.length
       ? codes.map(function (c) { return '<div class="ord-plan-code">' + esc(c) + "</div>"; }).join("")
       : "—";
-    return '<td class="ord-grp"' + sp + ">" + inner + "</td>";
+    return "<td>" + inner + "</td>";
   }
 
-  /* 订单级单元格（rowspan 合并）：订单提交时间（提交省平台的时间） */
-  function submitCell(o, span) {
-    var sp = span > 1 ? ' rowspan="' + span + '"' : "";
-    return '<td class="ord-grp ord-time"' + sp + ">" + esc(submitTime(o) || "—") + "</td>";
+  function submitCell(o) {
+    return '<td class="ord-time">' + esc(submitTime(o) || "—") + "</td>";
+  }
+
+  /* 明细级：药品信息（明细数据自带编码/名称/规格/生产企业） */
+  function drugCells(it) {
+    return '<td class="ord-dcode" title="药品编码">' + esc(it.drugCode || "—") + "</td>" +
+      "<td>" + esc(it.drugName || "—") + "</td>" +
+      "<td>" + esc(it.spec || "—") + "</td>" +
+      "<td>" + esc(it.vendor || "—") + "</td>";
   }
 
   /* 明细级：订单明细编号（省平台回传的唯一标识，一条明细可对应多次配送） */
@@ -293,11 +315,17 @@
         '" data-did="' + esc(it.detailId) + '">查看配送明细</button></td>';
   }
 
-  /* 当前筛选下该订单要展示的明细：按状态筛选时只列命中的明细 */
+  /* 当前筛选下该订单要展示的明细：按状态 / 药品筛选时只列命中的明细 */
   function visibleItems(o) {
     var items = o.items || [];
-    if (!state.detailState) return items;
-    return items.filter(function (it) { return String(it.state) === state.detailState; });
+    if (state.drug) {
+      var kw = state.drug.toLowerCase();
+      items = items.filter(function (it) { return drugHit(it, kw); });
+    }
+    if (state.detailState) {
+      items = items.filter(function (it) { return String(it.state) === state.detailState; });
+    }
+    return items;
   }
 
   function renderTable() {
@@ -312,16 +340,14 @@
     slice.forEach(function (o) {
       var items = visibleItems(o);
       if (!items.length) {
-        html.push('<tr class="ord-first">' + codeCell(o, 1) + planCell(o, 1) + submitCell(o, 1) +
-          '<td colspan="5" class="pa-empty" style="text-align:center;color:var(--text-placeholder);">暂无订单明细</td>' +
+        html.push("<tr>" + codeCell(o) + planCell(o) + submitCell(o) +
+          '<td colspan="9" style="text-align:center;color:var(--text-placeholder);">暂无订单明细</td>' +
           "</tr>");
         return;
       }
-      items.forEach(function (it, i) {
-        var h = "<tr" + (i === 0 ? ' class="ord-first"' : "") + ">";
-        if (i === 0) h += codeCell(o, items.length) + planCell(o, items.length) + submitCell(o, items.length);
-        h += detailIdCell(it) + itemCells(it) + actCell(o, it);
-        html.push(h + "</tr>");
+      items.forEach(function (it) {
+        html.push("<tr>" + codeCell(o) + planCell(o) + submitCell(o) +
+          detailIdCell(it) + drugCells(it) + itemCells(it) + actCell(o, it) + "</tr>");
       });
     });
     $("tbody").innerHTML = html.join("");
@@ -330,7 +356,7 @@
     rows.forEach(function (o) { detailTotal += visibleItems(o).length; });
     $("tableEmpty").style.display = total ? "none" : "block";
     $("pagerInfo").textContent = "共 " + total + " 个订单 · " + detailTotal + " 条明细" +
-      (state.detailState ? "（仅列该状态明细）" : "");
+      (state.detailState || state.drug ? "（仅列命中明细）" : "");
     $("pgNum").textContent = state.page + " / " + pages;
     $("pgPrev").disabled = state.page <= 1;
     $("pgNext").disabled = state.page >= pages;
@@ -433,6 +459,7 @@
   function doQuery() {
     state.code = $("fCode").value.trim();
     state.planCode = $("fPlanCode").value.trim();
+    state.drug = $("fDrug").value.trim();
     state.detailState = $("fState").value;
     state.page = 1;
     renderTable();
@@ -440,10 +467,11 @@
   $("btnQuery").addEventListener("click", doQuery);
   $("fCode").addEventListener("keydown", function (e) { if (e.key === "Enter") doQuery(); });
   $("fPlanCode").addEventListener("keydown", function (e) { if (e.key === "Enter") doQuery(); });
+  $("fDrug").addEventListener("keydown", function (e) { if (e.key === "Enter") doQuery(); });
 
   $("btnReset").addEventListener("click", function () {
-    state.code = ""; state.planCode = ""; state.detailState = ""; state.page = 1;
-    $("fCode").value = ""; $("fPlanCode").value = ""; $("fState").value = "";
+    state.code = ""; state.planCode = ""; state.drug = ""; state.detailState = ""; state.page = 1;
+    $("fCode").value = ""; $("fPlanCode").value = ""; $("fDrug").value = ""; $("fState").value = "";
     renderTable();
   });
 

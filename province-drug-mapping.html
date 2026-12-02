@@ -148,7 +148,6 @@
               <option value="">全部对照状态</option>
               <option value="none">未对照</option>
               <option value="mapped">已对照</option>
-              <option value="exception">异常</option>
             </select>
             <label class="mi-switch" title="开启后仅展示启用的药品规格">
               <span class="switch">
@@ -217,13 +216,6 @@
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M12 11v5"></path></svg>
               </span>
               <span class="pm-meta" id="procMeta"></span>
-              <label class="mi-switch" title="省平台已撤销挂网的商品（isUsing=0）。默认隐藏；开启后可查看并核对其历史对码关系，但不可新对码，也不可用于采购下单。">
-                <span class="switch">
-                  <input type="checkbox" id="showDead">
-                  <span class="track"></span>
-                </span>
-                <span class="mi-switch-txt">含已撤废</span>
-              </label>
               <button class="btn btn-primary" id="btnMap" disabled>对照</button>
             </div>
             <div class="mi-ins-rules" id="procRules">
@@ -250,8 +242,8 @@
               <thead>
                 <tr>
                   <th>商品编号</th>
+                  <th>产品名称</th>
                   <th>通用名</th>
-                  <th>商品名</th>
                   <th>剂型</th>
                   <th>规格</th>
                   <th>转换比</th>
@@ -340,7 +332,6 @@
     { id: "PS320100005", name: "九州通医药集团江苏有限公司" }
   ];
   var PT_NAME = ["限价挂网", "带量采购", "备案药品", "备选药品"];
-  var BRAND = { "阿莫西林胶囊": "阿莫仙", "布洛芬缓释胶囊": "芬必得", "连花清瘟胶囊": "连花清瘟" };
 
   var PROC = [];
   var PROC_BY_ID = {};
@@ -360,16 +351,25 @@
     if (i % 7 === 3) outlook = outlook.replace("*", "×");                        /* 规格写法差异 → 严格比对未命中 */
     var comp = r.vendor.name;
     if (i % 9 === 5) comp = comp.replace(/(股份有限公司|有限公司|制药总厂|集团)/g, ""); /* 厂家名写法差异 */
+    var trade = MOCK.tradeNames[r.drug.id];
+    var approvalNo = r.vendor.approval;
+    if (i % 11 === 7) approvalNo = approvalNo.replace(/(\d{4})$/, "0000");      /* 批准文号差异 → 严格比对未命中 */
+    var phar = r.drug.category;
+    if (i % 13 === 8) phar = phar.replace(/\s*\/\s*[^/]+$/, "");                /* 分类路径截断差异 */
     addItem({
       id: 320000 + i,
       goodsId: 510000 + i,
-      productName: r.drug.name,
-      goodsName: BRAND[r.drug.name] || r.drug.name,
+      productName: drugFullName(r),
+      goodsName: r.drug.name,
+      drugCategory: r.cat,
+      pharmacology: phar,
       medicinemodel: r.drug.form,
       outlook: outlook,
       factor: String(r.spec.pkgFactor || ""),
       materialName: r.spec.pkgMaterial || "",
       unit: r.spec.pkgUnit || "",
+      prepUnit: r.spec.prepUnit || "",
+      approvalNo: approvalNo,
       middlePack: String(5 + (i % 5) * 5),
       maxPack: String(50 + (i % 4) * 50),
       companyIdSc: "SC" + (880000 + i),
@@ -401,11 +401,15 @@
       goodsId: b.goodsId,
       productName: b.productName,
       goodsName: b.goodsName,
+      drugCategory: b.drugCategory,
+      pharmacology: b.pharmacology,
       medicinemodel: b.medicinemodel,
       outlook: outlook,
       factor: b.factor,
       materialName: b.materialName,
       unit: b.unit,
+      prepUnit: b.prepUnit,
+      approvalNo: b.approvalNo,
       middlePack: b.middlePack,
       maxPack: b.maxPack,
       companyIdSc: b.companyIdSc,
@@ -417,7 +421,7 @@
       purchasePrice: (parseFloat(b.purchasePrice) * 1.02).toFixed(2),
       price: (parseFloat(b.price) * 1.02).toFixed(2),
       filingApplyId: null,
-      isUsing: i === 4 ? 0 : 1,          /* 4 号：已撤废 → 已对码的 SKU 判为异常 */
+      isUsing: i === 4 ? 0 : 1,          /* 4 号：已撤废商品（演示已对照状态下的撤废标记） */
       lastUpDateTime: dateOf(i + 5),
       owner: b.owner
     });
@@ -432,9 +436,12 @@
     var ps = PS[(k + 1) % PS.length];
     addItem({
       id: 340000 + k, goodsId: 540000 + k,
-      productName: a[0], goodsName: a[0], medicinemodel: a[1],
+      productName: a[0], goodsName: a[0],
+      drugCategory: "西成药", pharmacology: "",
+      medicinemodel: a[1],
       outlook: a[2], factor: a[2].match(/(\d+)\s*(粒|片|袋|支|瓶)/) ? RegExp.$1 : "",
-      materialName: "铝塑", unit: a[2].slice(-1), middlePack: "5", maxPack: "100",
+      materialName: "铝塑", unit: a[2].slice(-1), prepUnit: a[2].match(/(\d+)(粒|片|袋|支|瓶)/) ? RegExp.$2 : "",
+      approvalNo: "H2026" + ("0000" + (11 + k)).slice(-4), middlePack: "5", maxPack: "100",
       companyIdSc: "SC" + (990000 + k), companyNameSc: a[3],
       companyIdPs: ps.id, companyNamePs: ps.name,
       provinceId: "JSPN" + ("00000000" + (7654321 + k * 91)).slice(-8),
@@ -471,36 +478,60 @@
 
   /* ---------------- 字段口径 ---------------- */
   var FIELD_DEF = {
-    name: { label: "通用名", sysTxt: "药品名称", procTxt: "通用名" },
-    goods: { label: "商品名", sysTxt: "药品名称", procTxt: "商品名" },
-    form: { label: "剂型", sysTxt: "剂型", procTxt: "剂型" },
-    spec: { label: "规格", sysTxt: "药品规格", procTxt: "规格" },
-    vendor: { label: "生产企业", sysTxt: "生产企业", procTxt: "生产企业" },
-    factor: { label: "转换比", sysTxt: "转换比", procTxt: "转换比" },
-    material: { label: "包装材质", sysTxt: "包装材质", procTxt: "包装材质" },
-    unit: { label: "最小包装单位", sysTxt: "最小包装单位", procTxt: "最小包装单位" }
+    dname:    { label: "药品名称",       sysTxt: "药品名称",       procTxt: "产品名称" },
+    gname:    { label: "品种名",         sysTxt: "品种名",         procTxt: "通用名" },
+    dcat:     { label: "药品类别",       sysTxt: "药品类别",       procTxt: "药品类别" },
+    phar:     { label: "药理/功效分类",  sysTxt: "药理/功效分类",  procTxt: "药理/功效分类" },
+    form:     { label: "剂型",           sysTxt: "剂型",           procTxt: "剂型分类" },
+    spec:     { label: "药品规格",       sysTxt: "药品规格",       procTxt: "规格" },
+    factor:   { label: "系数",           sysTxt: "系数",           procTxt: "转换系数" },
+    pkgUnit:  { label: "最小包装单位",   sysTxt: "最小包装单位",   procTxt: "最小包装单位" },
+    prepUnit: { label: "最小制剂单位",   sysTxt: "最小制剂单位",   procTxt: "最小制剂单位" },
+    vendor:   { label: "生产企业",       sysTxt: "生产企业",       procTxt: "生产企业" },
+    approval: { label: "批准文号",       sysTxt: "批准文号",       procTxt: "批准文号" }
   };
-  var QUICK_FIELDS = ["name", "goods", "form", "spec", "vendor", "factor", "material", "unit"];
+  var QUICK_FIELDS = ["dname", "gname", "dcat", "phar", "form", "spec", "factor", "pkgUnit", "prepUnit", "vendor", "approval"];
   var RULE_FIELDS = ["name", "form", "spec", "vendor", "unit", "factor"];
 
+  /* 院内药品名称 = 品种名（商品名） */
+  function drugFullName(r) {
+    var t = MOCK.tradeNames[r.drug.id];
+    return r.drug.name + (t ? "（" + t + "）" : "");
+  }
+
   function sysVal(fid, r) {
-    if (fid === "name" || fid === "goods") return r.drug.name;
-    if (fid === "form") return r.drug.form;
+    /* 快捷对照字段 */
+    if (fid === "dname") return drugFullName(r);
+    if (fid === "gname") return r.drug.name;
+    if (fid === "dcat") return r.cat;
+    if (fid === "phar") return r.drug.category;
     if (fid === "spec") return r.spec.title;
-    if (fid === "vendor") return r.vendor.name;
     if (fid === "factor") return r.spec.pkgFactor;
-    if (fid === "material") return r.spec.pkgMaterial;
+    if (fid === "pkgUnit") return r.spec.pkgUnit;
+    if (fid === "prepUnit") return r.spec.prepUnit;
+    if (fid === "vendor") return r.vendor.name;
+    if (fid === "approval") return r.vendor.approval;
+    /* 下区匹配规则字段 */
+    if (fid === "name") return r.drug.name;
+    if (fid === "form") return r.drug.form;
     if (fid === "unit") return r.spec.pkgUnit;
     return "";
   }
   function procVal(fid, x) {
-    if (fid === "name") return x.productName;
-    if (fid === "goods") return x.goodsName;
-    if (fid === "form") return x.medicinemodel;
+    /* 快捷对照字段 */
+    if (fid === "dname") return x.productName;
+    if (fid === "gname") return x.goodsName;
+    if (fid === "dcat") return x.drugCategory;
+    if (fid === "phar") return x.pharmacology;
     if (fid === "spec") return x.outlook;
-    if (fid === "vendor") return x.companyNameSc;
     if (fid === "factor") return x.factor;
-    if (fid === "material") return x.materialName;
+    if (fid === "pkgUnit") return x.unit;
+    if (fid === "prepUnit") return x.prepUnit;
+    if (fid === "vendor") return x.companyNameSc;
+    if (fid === "approval") return x.approvalNo;
+    /* 下区匹配规则字段 */
+    if (fid === "name") return x.goodsName;
+    if (fid === "form") return x.medicinemodel;
     if (fid === "unit") return x.unit;
     return "";
   }
@@ -511,18 +542,10 @@
     return a === b ? "ok" : "no";
   }
 
-  /* ---------------- 状态 ---------------- */
+  /* ---------------- 状态（仅 已对照 / 未对照）---------------- */
   function statusOf(r) {
     var m = MAP[r.key];
     if (!m) return { code: "none" };
-    var x = PROC_BY_ID[m.catalogId];
-    if (!x) return { code: "exception", reason: "招采目录中不存在该商品编号（可能已下架）" };
-    if (x.isUsing === 0) return { code: "exception", reason: "平台商品已撤废（isUsing=0），需重新对码" };
-    var diff = [];
-    if (norm(x.outlook) !== norm(r.spec.title)) diff.push("规格");
-    if (norm(x.companyNameSc) !== norm(r.vendor.name)) diff.push("生产企业");
-    if (norm(x.factor) !== norm(r.spec.pkgFactor)) diff.push("转换比");
-    if (diff.length) return { code: "exception", reason: "平台" + diff.join(" / ") + "与院内不一致，需人工确认" };
     return { code: "mapped" };
   }
 
@@ -532,7 +555,6 @@
     page: 1, size: 10, picked: {},
     selKey: "", catId: "",
     procPage: 1, procSize: 10,
-    showDead: false,
     rule: { name: true, form: false, spec: true, vendor: true, unit: false, factor: false },
     quick: null
   };
@@ -557,7 +579,6 @@
   function statusHtml(r) {
     var st = statusOf(r);
     if (st.code === "mapped") return '<span class="mi-st"><i class="dot on"></i>已对照</span>';
-    if (st.code === "exception") return '<span class="mi-st" title="' + esc(st.reason) + '"><i class="dot warn"></i>异常</span>';
     return '<span class="mi-st"><i class="dot off"></i>未对照</span>';
   }
 
@@ -589,7 +610,7 @@
     var st = statusOf(r);
     var checked = state.picked[r.key] ? " checked" : "";
     var ops = "";
-    if (st.code === "mapped" || st.code === "exception") {
+    if (st.code === "mapped") {
       ops = '<button class="link-btn" data-act="change" data-key="' + r.key + '">变更对照</button>' +
         '<button class="link-btn" data-act="cancel" data-key="' + r.key + '">取消对照</button>';
     }
@@ -669,7 +690,7 @@
     return RULE_FIELDS.filter(function (f) { return state.rule[f]; });
   }
   function procPool() {
-    return PROC.filter(function (x) { return state.showDead || x.isUsing === 1; });
+    return PROC.filter(function (x) { return x.isUsing === 1; });
   }
   function procFiltered() {
     var pool = procPool();
@@ -865,14 +886,14 @@
   function quickScope() {
     return BASE.filter(function (r) {
       var st = statusOf(r).code;
-      return st === "none" || st === "exception";
+      return st === "none";
     });
   }
 
   function openQuick() {
     state.quick = {
       step: 1,
-      fields: { name: true, goods: false, form: false, spec: true, vendor: true, factor: false, material: false, unit: false },
+      fields: { dname: true, gname: false, dcat: false, phar: false, form: false, spec: true, factor: false, pkgUnit: true, prepUnit: false, vendor: true, approval: false },
       fieldsUsed: [], list: null, counts: null
     };
     renderQuick();
@@ -903,12 +924,11 @@
               '<span class="mi-pair-field">' + d.sysTxt + '</span>' +
               '<span class="mi-pair-arrow">↔</span>' +
               '<span class="mi-pair-ins">招采 · ' + d.procTxt + '</span>' +
-              (f === "goods" ? '<span class="pm-pair-note">院内无独立商品名字段，取药品名称比对</span>' : "") +
               '</div>';
           }).join("") +
         '</div>' +
         '<p class="mi-note">匹配口径：所选字段<b>全部完全相等</b>（仅去除首尾空格，不做 ×/*、全半角、单位大小写归一化）才命中；任一侧字段为空时该字段跳过，不参与比对。</p>' +
-        '<p class="mi-note">处理范围：仅处理「未对照」与「异常」记录，共 <b>' + scopeN + '</b> 条；「已对照」不参与，避免覆盖人工确认结果。</p>' +
+        '<p class="mi-note">处理范围：仅处理「未对照」记录，共 <b>' + scopeN + '</b> 条；「已对照」不参与，避免覆盖人工确认结果。</p>' +
         '</div>';
     } else {
       var fids = q.fieldsUsed;
@@ -1026,7 +1046,6 @@
     $("kw").addEventListener("input", function () { state.kw = this.value; state.page = 1; render(); });
     $("mapStatus").addEventListener("change", function () { state.mapStatus = this.value; state.page = 1; render(); });
     $("onlyOn").addEventListener("change", function () { state.onlyOn = this.checked; state.page = 1; render(); });
-    $("showDead").addEventListener("change", function () { state.showDead = this.checked; state.procPage = 1; renderProc(); });
     $("btnReset").addEventListener("click", function () {
       state.kw = ""; state.mapStatus = ""; state.onlyOn = false; state.page = 1; state.picked = {};
       $("kw").value = ""; $("mapStatus").value = ""; $("onlyOn").checked = false;

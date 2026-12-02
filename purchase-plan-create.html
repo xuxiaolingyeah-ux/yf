@@ -475,26 +475,30 @@
           '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
         "</button>" +
       "</div>" +
-      '<div class="modal-body">' +
+        '<div class="modal-body">' +
         '<p class="modal-text" style="margin:0 0 10px;">可关联单个或多个已审批通过的采购需求；同一药品、同一规格、同一生产企业的计划数量将自动累加（累加后仍可手动修改）。</p>' +
-        '<div class="pa-pick-wrap pur-pick-wrap">' +
+        '<div class="pa-pick-filter">' +
+          '<span class="filter-label">需求单号</span>' +
+          '<input class="input" id="lnFCode" placeholder="请输入需求单号" style="width:160px;">' +
+          '<span class="filter-label">提交人</span>' +
+          '<input class="input" id="lnFCreator" placeholder="请输入提交人" style="width:120px;">' +
+          '<span class="filter-label">提交时间</span>' +
+          '<input class="input" id="lnFFrom" type="date" style="width:140px;" title="提交时间起">' +
+          '<span class="filter-label" style="margin:0 4px;">至</span>' +
+          '<input class="input" id="lnFTo" type="date" style="width:140px;" title="提交时间止">' +
+          '<div class="pa-pick-acts">' +
+            '<button class="btn" id="lnReset">重置</button>' +
+            '<button class="btn btn-primary" id="lnQuery">查询</button>' +
+          "</div>" +
+        "</div>" +
+        '<div class="pa-pick-wrap pur-pick-wrap" style="margin-top:12px;">' +
           '<table class="data-table"><thead><tr>' +
             '<th style="width:36px;"><input type="checkbox" id="lnAll" title="全选"></th>' +
             '<th style="width:150px;">需求单号</th>' +
             '<th style="width:100px;">提交人</th>' +
             '<th style="width:145px;">提交时间</th>' +
             '<th style="width:100px;" class="num">涉及药品笔数</th>' +
-          '</tr></thead><tbody id="lnBody">' +
-          needs.map(function (n) {
-            return "<tr>" +
-              '<td><input type="checkbox" data-id="' + esc(n.id) + '"' + (preChecked[n.id] ? " checked" : "") + "></td>" +
-              "<td>" + esc(n.code) + "</td>" +
-              "<td>" + esc(n.creator) + "</td>" +
-              "<td>" + esc(n.createdAt) + "</td>" +
-              '<td class="num">' + n.items.length + "</td>" +
-            "</tr>";
-          }).join("") +
-          "</tbody></table>" +
+          '</tr></thead><tbody id="lnBody"></tbody></table>' +
         "</div>" +
       "</div>" +
       '<div class="modal-foot">' +
@@ -511,18 +515,73 @@
       $("lnCount").textContent = n;
     }
 
+    /* 勾选状态：跨筛选/翻页保留（与添加药品弹窗一致） */
+    var lnChecked = {};
+    Object.keys(preChecked).forEach(function (id) { lnChecked[id] = true; });
+
+    /* 行渲染 + 需求单号 / 提交人 / 提交时间区间 筛选 */
+    function lnRows() {
+      var kwCode = $("lnFCode").value.trim().toLowerCase();
+      var kwCreator = $("lnFCreator").value.trim().toLowerCase();
+      var from = $("lnFFrom").value;
+      var to = $("lnFTo").value;
+      var list = needs.filter(function (n) {
+        if (kwCode && n.code.toLowerCase().indexOf(kwCode) < 0) return false;
+        if (kwCreator && (n.creator || "").toLowerCase().indexOf(kwCreator) < 0) return false;
+        var day = (n.createdAt || "").slice(0, 10);
+        if (from && day < from) return false;
+        if (to && day > to) return false;
+        return true;
+      });
+      $("lnBody").innerHTML = list.length
+        ? list.map(function (n) {
+            return "<tr>" +
+              '<td><input type="checkbox" data-id="' + esc(n.id) + '"' + (lnChecked[n.id] ? " checked" : "") + "></td>" +
+              "<td>" + esc(n.code) + "</td>" +
+              "<td>" + esc(n.creator) + "</td>" +
+              "<td>" + esc(n.createdAt) + "</td>" +
+              '<td class="num">' + n.items.length + "</td>" +
+            "</tr>";
+          }).join("")
+        : '<tr><td colspan="5" style="text-align:center;color:var(--text-placeholder);padding:20px 0;">没有符合筛选条件的采购需求</td></tr>';
+      syncCount();
+    }
+
+    function doLnQuery() { lnRows(); }
+
+    $("lnQuery").addEventListener("click", doLnQuery);
+    ["lnFCode", "lnFCreator"].forEach(function (id) {
+      $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") doLnQuery(); });
+    });
+    $("lnReset").addEventListener("click", function () {
+      $("lnFCode").value = ""; $("lnFCreator").value = "";
+      $("lnFFrom").value = ""; $("lnFTo").value = "";
+      doLnQuery();
+    });
+
+    lnRows();
+
     $("lnAll").addEventListener("change", function () {
       var on = this.checked;
-      $("lnBody").querySelectorAll("input[data-id]").forEach(function (c) { c.checked = on; });
+      $("lnBody").querySelectorAll("input[data-id]").forEach(function (c) {
+        c.checked = on;
+        var id = c.getAttribute("data-id");
+        if (on) lnChecked[id] = true;
+        else delete lnChecked[id];
+      });
       syncCount();
     });
-    $("lnBody").addEventListener("change", syncCount);
+    $("lnBody").addEventListener("change", function (e) {
+      var c = e.target.closest("input[data-id]");
+      if (!c) return;
+      var id = c.getAttribute("data-id");
+      if (c.checked) lnChecked[id] = true;
+      else delete lnChecked[id];
+      syncCount();
+    });
 
     $("lnOk").addEventListener("click", function () {
-      var ids = [];
-      $("lnBody").querySelectorAll("input[data-id]:checked").forEach(function (c) {
-        ids.push(c.getAttribute("data-id"));
-      });
+      var ids = Object.keys(lnChecked);
       if (!ids.length) { SEL.toast("请至少关联 1 个采购需求"); return; }
 
       /* 合并规则：同药品编码 + 同规格 + 同生产企业 → 计划数量累加；否则新增行 */

@@ -123,13 +123,7 @@
     <div class="page">
       <div class="page-head">
         <div class="page-head-left">
-          <label class="ph-label">目录类别</label>
-          <select class="select mi-sel" id="catType">
-            <option value="">全部</option>
-            <option value="西成药">西成药</option>
-            <option value="中成药">中成药</option>
-            <option value="中药饮片">中药饮片</option>
-          </select>
+          <h1 class="page-title">采购商品对码</h1>
           <span class="pm-meta" id="syncMeta"></span>
         </div>
         <div class="page-acts">
@@ -534,7 +528,7 @@
 
   /* ---------------- 状态 ---------------- */
   var state = {
-    cat: "", kw: "", mapStatus: "", onlyOn: false,
+    kw: "", mapStatus: "", onlyOn: false,
     page: 1, size: 10, picked: {},
     selKey: "", catId: "",
     procPage: 1, procSize: 10,
@@ -547,7 +541,6 @@
   function filteredRows() {
     var kw = state.kw.trim().toLowerCase();
     return BASE.filter(function (r) {
-      if (state.cat && r.cat !== state.cat) return false;
       if (state.onlyOn && r.spec.status === "off") return false;
       if (state.mapStatus && statusOf(r).code !== state.mapStatus) return false;
       if (kw) {
@@ -1030,10 +1023,6 @@
 
   /* ---------------- 事件 ---------------- */
   function bindEvents() {
-    $("catType").addEventListener("change", function () {
-      state.cat = this.value; state.picked = {}; state.selKey = ""; state.catId = "";
-      state.page = 1; state.procPage = 1; render();
-    });
     $("kw").addEventListener("input", function () { state.kw = this.value; state.page = 1; render(); });
     $("mapStatus").addEventListener("change", function () { state.mapStatus = this.value; state.page = 1; render(); });
     $("onlyOn").addEventListener("change", function () { state.onlyOn = this.checked; state.page = 1; render(); });

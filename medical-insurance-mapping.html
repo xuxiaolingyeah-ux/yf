@@ -44,21 +44,10 @@
     </div>
 
     <div class="page">
-      <!-- 标题行：收费种类 + 目录类别（左），快捷对照 / 一键上传（右） -->
+      <!-- 标题行：页面名称（左），快捷对照 / 一键上传（右） -->
       <div class="page-head">
         <div class="page-head-left">
-          <label class="ph-label" style="display: none;">收费种类</label>
-          <select class="select mi-sel" id="feeType" style="display: none;">
-            <option value="国家医保">国家医保</option>
-            <option value="省医保">省医保</option>
-          </select>
-          <label class="ph-label">目录类别</label>
-          <select class="select mi-sel" id="catType">
-            <option value="">全部</option>
-            <option value="西成药">西成药</option>
-            <option value="中成药">中成药</option>
-            <option value="中药饮片">中药饮片</option>
-          </select>
+          <h1 class="page-title">医保对码</h1>
         </div>
         <div class="page-acts">
           <button class="btn btn-primary" id="btnQuick">快捷对照</button>
@@ -225,7 +214,6 @@
 
   var state = {
     fee: "国家医保",
-    cat: "",
     kw: "",
     mapStatus: "",
     uploadStatus: "",
@@ -300,7 +288,6 @@
   function insPool() {
     return (MOCK.insCatalog || []).filter(function (x) {
       if (x.feeType !== state.fee) return false;
-      if (state.cat && x.category !== state.cat) return false;
       return true;
     });
   }
@@ -335,7 +322,6 @@
   function filteredRows() {
     var kw = state.kw.trim().toLowerCase();
     return BASE.filter(function (r) {
-      if (state.cat && r.cat !== state.cat) return false;
       if (state.onlyOn && r.spec.status === "off") return false;
       if (state.mapStatus && mapStatus(r) !== state.mapStatus) return false;
       if (state.uploadStatus && upStatus(r) !== state.uploadStatus) return false;
@@ -917,22 +903,6 @@
 
   /* ---------------- 事件绑定 ---------------- */
   function bindEvents() {
-    $("feeType").addEventListener("change", function () {
-      state.fee = this.value;
-      state.picked = {};
-      state.selKey = ""; state.insCode = ""; state.insPage = 1;
-      state.page = 1;
-      render();
-    });
-
-    $("catType").addEventListener("change", function () {
-      state.cat = this.value;
-      state.picked = {};
-      state.selKey = ""; state.insCode = ""; state.insPage = 1;
-      state.page = 1;
-      render();
-    });
-
     $("kw").addEventListener("input", function () {
       state.kw = this.value;
       state.page = 1;

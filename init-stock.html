@@ -142,7 +142,6 @@
                 <col style="width:160px">
                 <col style="width:110px">
                 <col style="width:170px">
-                <col style="width:140px">
                 <col style="width:96px">
                 <col style="width:120px">
                 <col style="width:120px">
@@ -167,7 +166,6 @@
                   <th class="col-freeze-l">药品名称</th>
                   <th>药品编码</th>
                   <th>药品规格</th>
-                  <th>药品包装</th>
                   <th>期初数量</th>
                   <th>批号</th>
                   <th>生产日期</th>
@@ -229,10 +227,10 @@
         <div class="init-sec-title">药品信息</div>
         <div class="init-form">
           <div class="fi">
-            <span class="lbl"><span class="req">*</span>药品编码：</span>
+            <span class="lbl"><span class="req">*</span>药品名称：</span>
             <div class="ctrl">
               <div class="pk" id="pkDrug">
-                <input class="pk-input input" id="pkDrugInput" placeholder="请填写" autocomplete="off">
+                <input class="pk-input input" id="pkDrugInput" placeholder="请选择药品名称" autocomplete="off">
                 <svg class="pk-caret" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.2">
                   <path d="M1 1l4 4 4-4"/>
                 </svg>
@@ -247,34 +245,29 @@
             </div>
           </div>
           <div class="fi">
-            <span class="lbl">药品名称：</span>
-            <div class="ctrl"><input class="input" id="fName" readonly></div>
+            <span class="lbl">药品编码：</span>
+            <div class="ctrl"><input class="input is-readonly" id="fCode" readonly></div>
           </div>
           <div class="fi">
             <span class="lbl">药品规格：</span>
-            <div class="ctrl"><input class="input" id="fSpec" readonly></div>
+            <div class="ctrl"><input class="input is-readonly" id="fSpec" readonly></div>
           </div>
 
           <div class="fi">
             <span class="lbl">药品包装：</span>
-            <div class="ctrl"><input class="input" id="fPkg" readonly></div>
+            <div class="ctrl"><input class="input is-readonly" id="fPkg" readonly></div>
           </div>
           <div class="fi">
             <span class="lbl">生产企业：</span>
-            <div class="ctrl"><input class="input" id="fVendor" readonly></div>
+            <div class="ctrl"><input class="input is-readonly" id="fVendor" readonly></div>
           </div>
           <div class="fi">
             <span class="lbl">批准文号：</span>
-            <div class="ctrl"><input class="input" id="fApproval" readonly></div>
+            <div class="ctrl"><input class="input is-readonly" id="fApproval" readonly></div>
           </div>
           <div class="fi">
             <span class="lbl">拆零标志：</span>
-            <div class="ctrl">
-              <label class="switch">
-                <input type="checkbox" id="fSplit">
-                <span class="track"></span>
-              </label>
-            </div>
+            <div class="ctrl"><input class="input is-readonly" id="fSplitTxt" readonly></div>
           </div>
         </div>
       </div>
@@ -287,6 +280,7 @@
             <div class="ctrl">
               <div class="qty-pair" id="qtySingle">
                 <input class="input" id="fQty" placeholder="请填写" autocomplete="off" disabled>
+                <span class="unit" id="unitSingle"></span>
               </div>
               <div class="qty-pair" id="qtySplit" style="display:none">
                 <input class="input" id="fQtyPkg" placeholder="数量" autocomplete="off" disabled>
@@ -544,8 +538,7 @@
           + '<td class="col-freeze-l">' + esc(sp.name) + "</td>"
           + "<td>" + esc(sp.code) + "</td>"
           + "<td>" + esc(sp.spec) + "</td>"
-          + "<td>" + esc(sp.pkg) + "</td>"
-          + '<td class="num">' + esc(String(r.qty)) + "</td>"
+          + '<td class="num">' + esc(String(r.qty)) + " " + esc(splitOn ? (sp.prepUnit || "") : (sp.pkgUnit || "")) + "</td>"
           + "<td>" + esc(r.batch) + "</td>"
           + "<td>" + esc(r.prod || "—") + "</td>"
           + "<td>" + esc(r.expiry || "—") + "</td>"
@@ -704,7 +697,7 @@
   var pkDrug = createPicker({
     root: $("pkDrug"), input: $("pkDrugInput"), list: $("pkDrugList"),
     search: $("pkDrugSearch"), items: SPECS, grid: true, portal: true,
-    textOf: function (s) { return s.code; },
+    textOf: function (s) { return s.name; },
     labelOf: function (s) { return s.name + " | " + s.spec + " | " + s.code; },
     keywordsOf: function (s) { return s.name + " " + s.code + " " + s.oldCode + " " + s.py + " " + s.spec; },
     rowHtml: function (s) {
@@ -728,12 +721,12 @@
   function setBatchEnabled(on) {
     BATCH_FIELDS.forEach(function (id) { $(id).disabled = !on; });
     $("pkModalSupplierInput").disabled = !on;
-    $("fSplit").disabled = !on;
   }
 
   function setSplitMode(on, sp) {
     $("qtySingle").style.display = on ? "none" : "";
     $("qtySplit").style.display = on ? "" : "none";
+    $("unitSingle").textContent = (sp && sp.pkgUnit) || "";
     $("unitPkg").textContent = (sp && sp.pkgUnit) || "盒";
     $("unitPrep").textContent = (sp && sp.prepUnit) || "片";
   }
@@ -741,12 +734,12 @@
   function pickDrug(sp) {
     ST.dw.sid = sp.sid;
     ST.dw.split = !!sp.split;
-    $("fName").value = sp.name;
+    $("fCode").value = sp.code;
     $("fSpec").value = sp.spec;
     $("fPkg").value = sp.pkg;
     $("fVendor").value = sp.vendor;
     $("fApproval").value = sp.approval;
-    $("fSplit").checked = !!sp.split;
+    $("fSplitTxt").value = sp.split ? "是" : "否";
     setSplitMode(sp.split, sp);
     setBatchEnabled(true);
     $("pkDrugInput").classList.remove("is-invalid");
@@ -755,8 +748,7 @@
   function clearDrug() {
     ST.dw.sid = null;
     ST.dw.split = false;
-    ["fName", "fSpec", "fPkg", "fVendor", "fApproval"].forEach(function (id) { $(id).value = ""; });
-    $("fSplit").checked = false;
+    ["fCode", "fSpec", "fPkg", "fVendor", "fApproval", "fSplitTxt"].forEach(function (id) { $(id).value = ""; });
     setSplitMode(false, null);
     setBatchEnabled(false);
   }
@@ -798,7 +790,6 @@
       if (row) {
         var rSplit = row.split === undefined ? sp.split : !!row.split;
         ST.dw.split = rSplit;
-        $("fSplit").checked = rSplit;
         setSplitMode(rSplit, sp);
       }
       $("fBatch").value = ST.dw.batch;
@@ -857,7 +848,7 @@
 
     var badDrug = dw.sid === null || dw.sid === undefined;
     $("pkDrugInput").classList.toggle("is-invalid", badDrug);
-    if (badDrug) missing.push("药品编码");
+    if (badDrug) missing.push("药品名称");
 
     var badQty;
     if (dw.split) {
@@ -1310,30 +1301,6 @@
     $("fQtyPkg").classList.remove("is-invalid");
     $("fQtyPrep").classList.remove("is-invalid");
     toast("保存成功，可继续录入");
-  });
-
-  $("fSplit").addEventListener("change", function () {
-    if (!ST.dw || ST.dw.sid === null || ST.dw.sid === undefined) return;
-    var sp = SPECS[ST.dw.sid];
-    var prevSplit = !!ST.dw.split;
-    var total = prevSplit
-      ? (Number($("fQtyPkg").value) || 0) * sp.factor + (Number($("fQtyPrep").value) || 0)
-      : (Number($("fQty").value) || 0);
-    var on = this.checked;
-    ST.dw.split = on;
-    setSplitMode(on, sp);
-    if (on) {
-      $("fQtyPkg").value = Math.floor(total / sp.factor);
-      $("fQtyPrep").value = total % sp.factor;
-      $("fQty").value = "";
-    } else {
-      $("fQty").value = total;
-      $("fQtyPkg").value = "";
-      $("fQtyPrep").value = "";
-    }
-    $("fQty").classList.remove("is-invalid");
-    $("fQtyPkg").classList.remove("is-invalid");
-    $("fQtyPrep").classList.remove("is-invalid");
   });
 
   $("confirmCancel").addEventListener("click", closeConfirm);

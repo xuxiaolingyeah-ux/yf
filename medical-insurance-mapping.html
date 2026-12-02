@@ -68,7 +68,6 @@
             <option value="">全部对照状态</option>
             <option value="none">未对照</option>
             <option value="mapped">已对照</option>
-            <option value="exception">异常</option>
           </select>
           <select class="select mi-sel" id="uploadStatus">
             <option value="">全部上传状态</option>
@@ -206,7 +205,7 @@
     { id: "form", sys: "剂型", ins: "剂型" }
   ];
 
-  /* 对码关系副本（按收费种类分开）：vkey -> { insCode, upload, exception, reason, failReason, failOnce } */
+  /* 对码关系副本（按收费种类分开）：vkey -> { insCode, upload, failReason, failOnce } */
   var MAPS = {
     "国家医保": JSON.parse(JSON.stringify(MOCK.miMaps || {})),
     "省医保": {}
@@ -274,7 +273,6 @@
   function mapStatus(r) {
     var m = mt()[r.key];
     if (!m) return "none";
-    if (m.exception) return "exception";
     return m.insCode ? "mapped" : "none";
   }
 
@@ -338,10 +336,6 @@
   function mapStatusHtml(r) {
     var st = mapStatus(r);
     if (st === "mapped") return '<span class="mi-st"><i class="dot on"></i>已对照</span>';
-    if (st === "exception") {
-      var reason = (mt()[r.key] && mt()[r.key].reason) || "多条候选，需人工确认";
-      return '<span class="mi-st" title="' + esc(reason) + '"><i class="dot warn"></i>异常</span>';
-    }
     return '<span class="mi-st"><i class="dot off"></i>未对照</span>';
   }
 
@@ -546,7 +540,6 @@
   function quickScope() {
     return BASE.filter(function (r) {
       var st = mapStatus(r);
-      if (st === "exception") return false;
       if (st === "mapped" && upStatus(r) !== "none") return false;
       return true;
     });
@@ -745,16 +738,15 @@
       if (it.cands.length === 1) {
         mt()[r.key] = { insCode: it.cands[0].code, upload: "none" };
         done++;
-      } else if (it.cands.length > 1 && !mt()[r.key]) {
-        mt()[r.key] = { exception: true, reason: "多条候选（" + it.cands.length + " 条），需人工确认" };
       }
+      /* 多条候选 / 未命中：不做任何改动，保持「未对照」，待人工处理 */
     });
     var multi = q.counts.multi;
     var none = q.counts.none;
     closeModal();
     state.page = 1;
     render();
-    toast("已统一对码 " + done + " 条；异常 " + multi + " 条、未命中 " + none + " 条待人工处理");
+    toast("已统一对码 " + done + " 条；多条候选 " + multi + " 条、未命中 " + none + " 条保持未对照，待人工处理");
   }
 
   /* ---------------- 下半区：医保目录（联动对照） ---------------- */

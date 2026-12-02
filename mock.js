@@ -2441,7 +2441,7 @@ window.MOCK.insCatalog = [
   { code: "SXJ01CA0401010102", name: "阿莫西林胶囊", spec: "0.25g * 24粒/盒", conv: "24", form: "胶囊剂", pkgUnit: "盒", vendor: "哈药集团制药总厂", approval: "H23021568", level: "乙类", packMat: "铝塑泡罩", limitFlag: "0", limitScope: "—", selfPay: "10%", version: "2025", feeType: "省医保", category: "西成药" }
 ];
 
-/* 对码关系：vkey -> { insCode, upload(none|done|fail), failReason, failOnce, exception, reason }
+/* 对码关系：vkey -> { insCode, upload(none|done|fail), failReason, failOnce }
    演示数据：已上传 1 条、已对码未上传 1 条、首次上传会失败 1 条，其余未对码 */
 window.MOCK.miMaps = {
   "d1_0_0": { insCode: "XJ01CA0401010101032", upload: "done" },

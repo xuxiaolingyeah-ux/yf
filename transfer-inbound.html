@@ -82,6 +82,10 @@
                     <span class="form-label">入库人</span>
                     <input class="input is-readonly" id="fInUser" readonly>
                   </div>
+                  <div class="form-item span-2of4">
+                    <span class="form-label">入库说明</span>
+                    <input class="input" id="fInRemark" placeholder="选填，可备注入库相关说明">
+                  </div>
                 </div>
               </section>
 
@@ -201,8 +205,11 @@
       infoItem("出库机构", bill.outOrgName) +
       infoItem("出库库位", bill.outLocationName) +
       infoItem("出库单号", bill.outCode) +
-      infoItem("出库时间", bill.outTime);
+      infoItem("出库时间", bill.outTime) +
+      '<div class="form-item span-2of4"><span class="form-label">出库说明</span>' +
+        '<span class="text-value">' + esc(bill.outRemark || "—") + "</span></div>";
     $("fInUser").value = user.name;
+    if (bill.inRemark) $("fInRemark").value = bill.inRemark;
   }
 
   function renderRows() {
@@ -347,6 +354,7 @@
     bill.inCode = code;
     bill.inUser = user.name;
     bill.inTime = SEL.fmtNow();
+    bill.inRemark = $("fInRemark").value.trim();
     bill.transferStatus = "done";
     TR.addRecord(bill, "入库", user.name, user.org, "已完成", "入库单号 " + code);
     TR.persist(bill);

@@ -93,12 +93,6 @@
         <!-- 标题行：左侧页面标题，右侧操作按钮 -->
         <div class="page-head">
           <h1 class="page-title">采购订单</h1>
-          <div class="page-acts" style="margin-left:auto;">
-            <button class="btn" id="btnSync">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
-              同步省平台订单
-            </button>
-          </div>
         </div>
 
         <div class="sel-card">
@@ -363,12 +357,16 @@
   }
 
   /* ---------------- 查看配送明细（订单明细 1 : n 配送明细） ---------------- */
+  var shipCtx = null; /* 当前抽屉对应的订单明细，供刷新按钮重新拉取 */
+
   function openShipments(orderId, detailId) {
     var order = PC.byId(PC.load("order"), orderId);
     if (!order) return;
     var it = null;
     (order.items || []).forEach(function (x) { if (x.detailId === detailId) it = x; });
     if (!it) return;
+
+    shipCtx = { orderId: orderId, detailId: detailId };
 
     var list = PC.shipmentsOf(it);
     var st = PC.shipStats(it);
@@ -421,7 +419,9 @@
           '<span class="ship-reason-text">' + esc(it.responseReason || "—") + "</span></div>" +
       "</div>" +
       '<div class="drawer-section">' +
-        '<div class="drawer-section-title">配送明细<span class="ship-sub">' + esc(sub) + "</span></div>" +
+        '<div class="drawer-section-title" style="display:flex;align-items:center;">配送明细<span class="ship-sub">' + esc(sub) + "</span>" +
+          '<button class="btn btn-sm" id="shipRefresh" title="重新获取最新配送明细" style="margin-left:auto;">刷新</button>' +
+        "</div>" +
         '<div class="ship-wrap"><table class="ship-table">' +
           "<thead><tr>" +
             "<th>配送明细编号</th>" +
@@ -436,19 +436,22 @@
             "<th>收货时间</th>" +
           "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       "</div>";
+    /* 刷新：重新调接口获取最新配送明细 */
+    var refreshBtn = document.getElementById("shipRefresh");
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", function () {
+        openShipments(shipCtx.orderId, shipCtx.detailId);
+        SEL.toast("已获取最新配送明细");
+      });
+    }
     document.body.classList.add("drawer-open");
   }
 
   function closeShipments() {
     document.body.classList.remove("drawer-open");
+    shipCtx = null;
     $("shipBody").innerHTML = "";
   }
-
-  /* ---------------- 同步省平台订单（演示） ---------------- */
-  $("btnSync").addEventListener("click", function () {
-    SEL.toast("已从省药品招采平台同步订单（演示环境为模拟数据）");
-    renderTable();
-  });
 
   /* ---------------- 事件 ---------------- */
   $("fState").innerHTML = '<option value="">全部明细状态</option>' +

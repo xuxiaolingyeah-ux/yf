@@ -595,11 +595,7 @@
         viVal("国家药品ID", v.nationalId || "—") +
         viVal("批准文号", v.approval || "—") +
         viVal("可用标识", v.name ? (v.available || "是") : "—") +
-        viVal("进药价格", v.price ? v.price + " 元" : "—") +
         viVal("进口标识", v.imported || "—") +
-        viVal("集采标识", v.collect ? "是" : "否") +
-        viVal("集采类别", v.collect ? (v.collectType || "—") : "—") +
-        viVal("采购类型", v.purchase || "—") +
         viVal("国谈标识", v.talk ? "是" : "否") +
         viVal("医保标识", v.ins ? "是" : "否") +
         viVal("医保药品代码", v.ins ? (v.insCode || "—") : "—") +
@@ -616,26 +612,8 @@
       viVal("国家药品ID", v.nationalId || "—") +
       viVal("批准文号", v.approval || "—") +
       viVal("可用标识", v.name ? (v.available || "是") : "—") +
-      viField("进药价格",
-        '<input class="input" data-si="' + si + '" data-vi="' + vi + '" data-vk="price" value="' + esc(v.price) + '" placeholder="元">') +
       viField("进口标识",
         '<label class="switch"><input type="checkbox" data-si="' + si + '" data-vi="' + vi + '" data-vk="imported"' + (v.imported === "是" ? " checked" : "") + '><span class="track"></span></label>') +
-      viField("集采标识",
-        '<label class="switch"><input type="checkbox" data-si="' + si + '" data-vi="' + vi + '" data-vk="collect"' + (v.collect ? " checked" : "") + '><span class="track"></span></label>') +
-      viField("集采类别",
-        '<select class="select" data-si="' + si + '" data-vi="' + vi + '" data-vk="collectType"' + (v.collect ? "" : " disabled") + '>' +
-          '<option value="">请选择</option>' +
-          ["国家集采", "省集采"].map(function (o) {
-            return '<option' + (v.collectType === o ? " selected" : "") + '>' + o + '</option>';
-          }).join("") +
-        '</select>') +
-      viField("采购类型",
-        '<select class="select" data-si="' + si + '" data-vi="' + vi + '" data-vk="purchase">' +
-          '<option value="">请选择</option>' +
-          ["阳光采购", "国家集中采购", "省集中采购", "市联盟采购", "其他"].map(function (o) {
-            return '<option' + (v.purchase === o ? " selected" : "") + '>' + o + '</option>';
-          }).join("") +
-        '</select>') +
       viField("国谈标识",
         '<label class="switch"><input type="checkbox" data-si="' + si + '" data-vi="' + vi + '" data-vk="talk"' + (v.talk ? " checked" : "") + '><span class="track"></span></label>') +
       viField("医保标识",

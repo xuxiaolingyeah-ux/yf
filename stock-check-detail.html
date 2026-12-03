@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <title>盘点详情 · 区域药房协同管理系统</title>
 <link rel="stylesheet" href="styles.css">
+<style>
+/* 说明列：固定在表格右侧 */
+.sc-count-table th.c-remark, .sc-count-table td.c-remark {
+  position: sticky; right: 0; z-index: 2;
+  background: var(--bg-white);
+  box-shadow: -1px 0 0 var(--border);
+}
+.sc-count-table thead th.c-remark { background: var(--table-head); z-index: 3; }
+.sc-count-table tr:hover td.c-remark { background: var(--table-hover, var(--bg-page)); }
+</style>
 </head>
 <body>
 
@@ -149,6 +159,7 @@
                     <col style="width:112px;">
                     <col style="width:96px;">
                     <col style="width:108px;">
+                    <col style="width:160px;">
                   </colgroup>
                   <thead>
                     <tr>
@@ -169,6 +180,7 @@
                       <th>有效期</th>
                       <th>药品分类</th>
                       <th>最小换算系数</th>
+                      <th class="c-remark">说明</th>
                     </tr>
                   </thead>
                   <tbody id="tbody"></tbody>
@@ -321,7 +333,7 @@
     var slice = items.slice(start, start + state.size);
 
     if (total === 0) {
-      $("tbody").innerHTML = '<tr class="sc-empty-row"><td colspan="17">没有符合条件的记录</td></tr>';
+      $("tbody").innerHTML = '<tr class="sc-empty-row"><td colspan="18">没有符合条件的记录</td></tr>';
     } else {
       $("tbody").innerHTML = slice.map(function (it) {
         var d = SC.diffOf(it);
@@ -344,6 +356,7 @@
           "<td>" + esc(it.expDate) + "</td>" +
           "<td title='" + esc(it.drugCategory) + "'>" + esc(it.drugCategory || "—") + "</td>" +
           "<td>" + (it.minFactor || 1) + "</td>" +
+          "<td class='c-remark' title='" + esc(it.remark || "") + "'>" + esc(it.remark || "—") + "</td>" +
         "</tr>";
       }).join("");
     }

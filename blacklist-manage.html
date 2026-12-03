@@ -4,6 +4,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>黑名单管理 · 中心药房</title>
 <link rel="stylesheet" href="styles.css">
+<style>
+/* 选择企业列表：关联药品数量角标 */
+.mf-bk-linked {
+  display: inline-flex; align-items: center;
+  margin-left: 6px; padding: 0 7px; height: 16px;
+  border-radius: 8px; font-size: 11px;
+  background: #FAEEDA; color: #854F0B;
+  white-space: nowrap;
+}
+</style>
 </head>
 <body class="black-open">
 
@@ -179,8 +189,9 @@
 
   var DATA_KEY = "MF_VENDORS_V4";
 
+  /* linkedDrugs：该企业当前关联的药品数量（模拟接口数据） */
   var SEED = [
-    { code: "Q24581", name: "双通医疗", type: "供应商", category: "药品", shelf: "启用" },
+    { code: "Q24581", name: "双通医疗", type: "供应商", category: "药品", shelf: "启用", linkedDrugs: 4 },
     { code: "Q24580", name: "", type: "生产企业+供应商", category: "物资", shelf: "停用" },
     { code: "Q24576", name: "燀", type: "供应商", category: "物资", shelf: "启用" },
     { code: "Q24574", name: "", type: "", category: "", shelf: "停用" },
@@ -196,11 +207,11 @@
     { code: "Q22634", name: "施爱德（厦门）医疗器材有限公司", type: "生产企业", category: "物资", shelf: "启用" },
     { code: "Q22633", name: "普迈德（北京）科技有限公司", type: "生产企业", category: "物资", shelf: "启用" },
     { code: "Q22632", name: "徐州诚信医疗器械有限公司", type: "生产企业", category: "物资", shelf: "启用", province: "江苏省" },
-    { code: "Q22631", name: "苏州伟康医疗器械有限公司", type: "供应商", category: "药品", shelf: "启用", province: "江苏省" },
+    { code: "Q22631", name: "苏州伟康医疗器械有限公司", type: "供应商", category: "药品", shelf: "启用", province: "江苏省", linkedDrugs: 2 },
     { code: "Q22630", name: "江苏鱼跃医疗设备股份有限公司", type: "生产企业", category: "物资", shelf: "启用", province: "江苏省" },
     { code: "Q22629", name: "南京医药股份有限公司", type: "供应商", category: "药品", shelf: "启用", province: "江苏省", black: true, blackAt: "2026-10-11", blackReason: "药品质量抽检不合格" },
     { code: "Q22628", name: "常州华通医疗器械有限公司", type: "生产企业", category: "物资", shelf: "停用", province: "江苏省" },
-    { code: "Q24590", name: "山东威高集团医用高分子制品股份有限公司", type: "生产企业", category: "药品", shelf: "启用" }
+    { code: "Q24590", name: "山东威高集团医用高分子制品股份有限公司", type: "生产企业", category: "药品", shelf: "启用", linkedDrugs: 6 }
   ];
 
   var DATA = [];
@@ -333,11 +344,13 @@
     }
     box.innerHTML = list.map(function (v) {
       var checked = ST.bk.codes.indexOf(v.code) >= 0;
+      var linked = (typeof v.linkedDrugs === "number" && v.linkedDrugs > 0)
+        ? '<span class="mf-bk-linked">关联药品 ' + v.linkedDrugs + " 个</span>" : "";
       return '<label class="mf-bk-item' + (checked ? " is-checked" : "") + '">'
         + '<input type="checkbox" name="bkPick" value="' + esc(v.code) + '"' + (checked ? " checked" : "") + ">"
         + '<span class="mf-bk-code">' + esc(v.code) + "</span>"
         + '<span class="mf-bk-name" title="' + esc(v.name) + '">' + (v.name ? esc(v.name) : "—") + "</span>"
-        + '<span class="mf-bk-meta">' + (v.type ? esc(v.type) : "—") + "</span>"
+        + '<span class="mf-bk-meta">' + (v.type ? esc(v.type) : "—") + linked + "</span>"
         + "</label>";
     }).join("");
   }
@@ -364,6 +377,19 @@
     var reason = $("bkReason").value.trim();
     if (!ST.bk.codes.length) { toast("请至少选择一家企业"); return; }
     if (!reason) { toast("请填写拉黑原因"); return; }
+
+    /* 存在关联药品的企业不允许直接拉黑，需先解除药品关联 */
+    var blocked = ST.bk.codes.map(function (code) { return findVendor(code); })
+      .filter(function (v) { return v && !v.black && v.linkedDrugs > 0; });
+    if (blocked.length) {
+      var b = blocked[0];
+      var msg = blocked.length === 1
+        ? "「" + (b.type || "企业") + "（" + (b.name || b.code) + "）」存在 " + b.linkedDrugs + " 个关联药品，请解除药品关联后加入黑名单"
+        : "「" + (b.type || "企业") + "（" + (b.name || b.code) + "）」等 " + blocked.length + " 家企业存在关联药品，请解除药品关联后加入黑名单";
+      toast(msg);
+      return;
+    }
+
     var n = 0;
     ST.bk.codes.forEach(function (code) {
       var v = findVendor(code);

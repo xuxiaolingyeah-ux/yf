@@ -79,6 +79,10 @@
                     <span class="form-label">出库单号</span>
                     <input class="input is-readonly" id="fOutCode" readonly value="确认出库后生成">
                   </div>
+                  <div class="form-item span-2of4">
+                    <span class="form-label">出库说明</span>
+                    <input class="input" id="fOutRemark" placeholder="选填，可备注出库相关说明">
+                  </div>
                 </div>
               </section>
 
@@ -378,6 +382,7 @@
     bill.outLocationName = loc.name;
     bill.outCode = code;
     bill.outTime = SEL.fmtNow();
+    bill.outRemark = $("fOutRemark").value.trim();
     bill.transferStatus = "in";
     TR.addRecord(bill, "出库", user.name, user.org, "已出库", "出库单号 " + code);
     TR.persist(bill);

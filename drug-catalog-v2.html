@@ -859,11 +859,7 @@
               egRead("国家药品ID", d.nationalId, true) +
               egRead("批准文号", d.approval, true) +
               egRead("可用标识", d.available || "是", true) +
-              egInput("进药价格", d.price, "如：12.50", at + 'price"') +
               egSwitch("进口标识", d.imported === "是", at + 'imported"') +
-              egSwitch("集采标识", d.centralized, at + 'centralized"') +
-              egSelect("集采类别", d.centralType, ["国家集采", "省集采"], at + 'centralType"', !d.centralized) +
-              egSelect("采购类型", d.purchaseType, ["国家集中采购", "省级集中采购", "阳光采购", "挂网采购"], at + 'purchaseType"') +
               egSwitch("国谈标识", d.negotiated, at + 'negotiated"') +
               egSwitch("医保标识", d.ins, at + 'ins"') +
               egInput("医保药品代码", d.insCode, "如：XJ01CA0401010101032", at + 'insCode"', !d.ins) +
@@ -878,11 +874,7 @@
             egRead("国家药品ID", d.nationalId, true) +
             egRead("批准文号", d.approval, true) +
             egRead("可用标识", d.available || "是", true) +
-            egRead("进药价格", d.price ? d.price + " 元" : "—") +
             egRead("进口标识", d.imported) +
-            egRead("集采标识", d.centralized ? "是" : "否") +
-            egRead("集采类别", d.centralized ? d.centralType : "—") +
-            egRead("采购类型", d.purchaseType) +
             egRead("国谈标识", d.negotiated ? "是" : "否") +
             egRead("医保标识", d.ins ? "是" : "否") +
             egRead("医保药品代码", d.ins ? d.insCode : "—") +
@@ -1005,10 +997,6 @@
           egRead("批准文号", picked ? d.approval : "—", true, "ck-approval") +
           egRead("可用标识", picked ? (d.available || "是") : "—", true, "ck-available") +
           egSwitch("进口标识", d.imported === "是", ' data-vk="imported"') +
-          egInput("进药价格", d.price, "如：12.50", ' data-vk="price"', !picked) +
-          egSwitch("集采标识", d.centralized, ' data-vk="centralized"' + (picked ? "" : " disabled")) +
-          egSelect("集采类别", d.centralType, ["国家集采", "省集采"], ' data-vk="centralType"', !picked || !d.centralized) +
-          egSelect("采购类型", d.purchaseType, ["国家集中采购", "省级集中采购", "阳光采购", "挂网采购"], ' data-vk="purchaseType"', !picked) +
           egSwitch("国谈标识", d.negotiated, ' data-vk="negotiated"' + (picked ? "" : " disabled")) +
           egSwitch("医保标识", d.ins, ' data-vk="ins"' + (picked ? "" : " disabled")) +
           egInput("医保药品代码", d.insCode, "如：XJ01CA0401010101032", ' data-vk="insCode"', !picked || !d.ins) +

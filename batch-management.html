@@ -183,7 +183,7 @@
 
 .bm-empty { padding: 80px 0; text-align: center; color: var(--text-placeholder); font-size: 13px; }
 
-/* 通用抽屉（新增/编辑批次、批量拆零、批量优先出库） */
+/* 通用抽屉（新增/编辑批次） */
 .bm-drawer-mask {
   display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0,0,0,.45); z-index: 800;
@@ -303,7 +303,6 @@
             </div>
           </div>
           <div class="bm-acts">
-            <button class="btn" id="btnPriority">批量优先出库</button>
             <button class="btn btn-primary" id="btnAddBatch">新增批次</button>
           </div>
         </div>
@@ -445,7 +444,6 @@
                 <th style="width:130px">国家医保编码</th>
                 <th style="width:130px">国家医保名称</th>
                 <th style="width:80px">拆零标志</th>
-                <th style="width:80px">优先出库</th>
                 <th class="col-acts" style="width:150px">操作</th>
               </tr>
             </thead>
@@ -571,39 +569,6 @@
   </div>
 </div>
 
-<!-- ========== 抽屉：批量拆零 / 批量优先出库 ========== -->
-<div class="bm-drawer-mask" id="actMask"></div>
-<div class="bm-drawer" id="actDrawer">
-  <div class="bm-drawer-head">
-    <div class="bm-drawer-title" id="actTitle">批量拆零</div>
-    <button class="drawer-close" id="actClose" title="关闭">
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
-    </button>
-  </div>
-  <div class="bm-drawer-body">
-    <div class="bm-act-search">
-      <input class="input" id="actSearch" placeholder="名称/编码/拼音码" autocomplete="off">
-    </div>
-    <table class="bm-act-table">
-      <thead>
-        <tr>
-          <th style="width:40px"><input type="checkbox" id="actCheckAll"></th>
-          <th>药品名称</th>
-          <th>药品规格</th>
-          <th>药品编码</th>
-          <th>当前状态</th>
-        </tr>
-      </thead>
-      <tbody id="actBody"></tbody>
-    </table>
-  </div>
-  <div class="bm-drawer-foot">
-    <span id="actSelTip" style="margin-right:auto;font-size:12px;color:var(--text-tertiary)">已选 0 项</span>
-    <button class="btn btn-primary" id="actConfirm">批量拆零</button>
-    <button class="btn" id="actCancel">取消</button>
-  </div>
-</div>
-
 <!-- ========== 弹窗：停用/启用数量录入 ========== -->
 <div class="modal-mask" id="qtyMask">
   <div class="modal" style="width:420px">
@@ -718,7 +683,7 @@
     var rows = ST.filtered.slice(start, start+ST.pageSize);
     var tbody = $("#listBody");
     if(rows.length===0){
-      tbody.innerHTML = '<tr><td colspan="38" class="col-status"><div class="bm-empty">暂无数据</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="37" class="col-status"><div class="bm-empty">暂无数据</div></td></tr>';
     } else {
       tbody.innerHTML = rows.map(function(r,i){
         var idx = start+i;
@@ -762,7 +727,6 @@
           '<td>'+esc(r.insCode)+'</td>'+
           '<td>'+esc(r.insName)+'</td>'+
           '<td>'+esc(r.split)+'</td>'+
-          '<td>'+esc(r.priority)+'</td>'+
           '<td class="col-acts">'+
             '<button class="link-btn" data-act="edit" data-idx="'+idx+'">编辑</button>'+
             (canStop?'<button class="link-btn" data-act="stop" data-idx="'+idx+'">停用</button>':'')+
@@ -783,10 +747,6 @@
     var head = $("#checkAll");
     head.checked = boxes.length>0 && checkedCount===boxes.length;
     head.indeterminate = checkedCount>0 && checkedCount<boxes.length;
-    // 未勾选记录时，批量拆零/批量优先出库置灰不可点
-    var hasSel = listSel.size>0;
-    $("#btnSplit").disabled = !hasSel;
-    $("#btnPriority").disabled = !hasSel;
   }
 
   function renderPager(){
@@ -942,33 +902,6 @@
     setTimeout(function(){$("#qtyInput").focus();},50);
   }
   function closeQtyDialog(){$("#qtyMask").classList.remove("show");}
-
-  /* ===== 批量操作抽屉（拆零 / 优先出库） ===== */
-  var actCtx={mode:"split", selected:new Set()};
-  function openActDrawer(mode){
-    actCtx={mode:mode, selected:new Set()};
-    $("#actTitle").textContent = mode==="split"?"批量拆零":"批量优先出库";
-    $("#actConfirm").textContent = mode==="split"?"批量拆零":"批量优先出库";
-    renderActTable();
-    $("#actMask").classList.add("show");
-    $("#actDrawer").classList.add("show");
-  }
-  function closeActDrawer(){$("#actMask").classList.remove("show");$("#actDrawer").classList.remove("show");}
-  function renderActTable(){
-    var kw=$("#actSearch").value.toLowerCase();
-    var stateField = actCtx.mode==="split"?"split":"priority";
-    var stateText = actCtx.mode==="split"?["是","否"]:["是","否"];
-    var list = BATCHES.map(function(r,i){return {i:i,name:r.name,spec:r.spec,code:r.code,state:r[stateField]};})
-      .filter(function(r){return !kw||r.name.toLowerCase().indexOf(kw)>=0||r.code.toLowerCase().indexOf(kw)>=0;});
-    $("#actBody").innerHTML = list.map(function(r){
-      var checked = actCtx.selected.has(r.i)?"checked":"";
-      return '<tr><td><input type="checkbox" data-idx="'+r.i+'" '+checked+'></td>'+
-        '<td>'+esc(r.name)+'</td><td>'+esc(r.spec)+'</td><td>'+esc(r.code)+'</td>'+
-        '<td>'+esc(r.state)+'</td></tr>';
-    }).join("") || '<tr><td colspan="5" style="text-align:center;color:var(--text-placeholder);padding:30px">暂无数据</td></tr>';
-    $("#actSelTip").textContent = "已选 "+actCtx.selected.size+" 项";
-    $("#actCheckAll").checked = list.length>0 && list.every(function(r){return actCtx.selected.has(r.i);});
-  }
 
   /* ===== 事件绑定 ===== */
   function bindEvents(){
@@ -1134,48 +1067,6 @@
         toast("已启用 "+qty+" "+(r.minPkgUnit||"盒")+(splitQty!=null?"、拆零 "+splitQty+" "+(r.prepUnit||"片"):""));
       }
       closeQtyDialog();
-      renderTable();
-    });
-
-    // 批量操作：已勾选则直接设置；未勾选则打开选择抽屉
-    $("#btnPriority").addEventListener("click",function(){batchApply("priority","优先出库");});
-    function batchApply(field, label){
-      if(listSel.size===0){ openActDrawer(field==="split"?"split":"priority"); return; }
-      var n=listSel.size;
-      listSel.forEach(function(r){ r[field]="是"; });
-      listSel.clear();
-      toast("已将 "+n+" 个批次设为"+label);
-      renderTable();
-    }
-    $("#actClose").addEventListener("click",closeActDrawer);
-    $("#actCancel").addEventListener("click",closeActDrawer);
-    $("#actMask").addEventListener("click",function(e){if(e.target===this)closeActDrawer();});
-    $("#actSearch").addEventListener("input",renderActTable);
-    $("#actBody").addEventListener("change",function(e){
-      var cb=e.target.closest('input[type="checkbox"]'); if(!cb) return;
-      var i=parseInt(cb.getAttribute("data-idx"),10);
-      if(cb.checked) actCtx.selected.add(i); else actCtx.selected.delete(i);
-      $("#actSelTip").textContent="已选 "+actCtx.selected.size+" 项";
-    });
-    $("#actCheckAll").addEventListener("change",function(){
-      var checked=this.checked;
-      $$('#actBody input[type="checkbox"]').forEach(function(cb){
-        var i=parseInt(cb.getAttribute("data-idx"),10);
-        cb.checked=checked;
-        if(checked) actCtx.selected.add(i); else actCtx.selected.delete(i);
-      });
-      $("#actSelTip").textContent="已选 "+actCtx.selected.size+" 项";
-    });
-    $("#actConfirm").addEventListener("click",function(){
-      if(actCtx.selected.size===0){toast("请至少选择一项");return;}
-      var field = actCtx.mode==="split"?"split":"priority";
-      var label = actCtx.mode==="split"?"拆零":"优先出库";
-      actCtx.selected.forEach(function(i){
-        if(BATCHES[i]) BATCHES[i][field]="是";
-      });
-      ST.filtered=BATCHES.slice();
-      toast("已将 "+actCtx.selected.size+" 项设为"+label);
-      closeActDrawer();
       renderTable();
     });
 

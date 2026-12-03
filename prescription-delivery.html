@@ -184,6 +184,11 @@
 .dl-casc .select { flex: 1; min-width: 0; height: 32px; font-size: 12px; }
 .dl-addr2 { margin-top: 12px; }
 
+/* 默认收件人（地址来源） */
+.dl-src { flex: 1; min-width: 0; display: flex; gap: 18px; }
+.dl-src label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-primary); cursor: pointer; }
+.dl-src-tip { margin: -4px 0 12px 86px; font-size: 12px; line-height: 18px; color: var(--text-tertiary); }
+
 /* 查看抽屉：配送信息 */
 .dl-kvs { display: flex; flex-wrap: wrap; gap: 10px 40px; font-size: 12px; }
 .dl-kv { display: flex; min-width: 0; }
@@ -347,6 +352,16 @@
               </div>
             </div>
             <div class="dl-fi">
+              <span class="lbl">是否外配：</span>
+              <div class="ctrl">
+                <select class="select" id="fOutRx">
+                  <option value="">全部</option>
+                  <option value="1">是</option>
+                  <option value="0">否</option>
+                </select>
+              </div>
+            </div>
+            <div class="dl-fi">
               <span class="lbl">患者：</span>
               <div class="ctrl"><input class="input" id="fPatient" placeholder="姓名/联系电话/医疗卡号" autocomplete="off"></div>
             </div>
@@ -365,6 +380,7 @@
                 <col style="width:92px">
                 <col style="width:138px">
                 <col style="width:104px">
+                <col style="width:72px">
                 <col style="width:86px">
                 <col style="width:80px">
                 <col style="width:112px">
@@ -384,6 +400,7 @@
                   <th>科室</th>
                   <th>处方时间</th>
                   <th>发药状态</th>
+                  <th>是否外配</th>
                   <th>登记状态</th>
                   <th>收件人</th>
                   <th>收件电话</th>
@@ -519,6 +536,21 @@
     <div class="dl-dsec">
       <div class="dl-dsec-t">处方信息</div>
       <div class="dl-rxlist" id="regRxList"></div>
+    </div>
+    <div class="dl-dsec">
+      <div class="dl-dsec-t">默认收件人</div>
+      <div class="dl-ff">
+        <span class="dl-flbl">地址来源：</span>
+        <div class="dl-src">
+          <label><input type="radio" name="regSrc" value="out" checked>处方外配地址</label>
+          <label><input type="radio" name="regSrc" value="home">患者现住地址</label>
+        </div>
+      </div>
+      <div class="dl-ff">
+        <span class="dl-flbl">收件人：</span>
+        <select class="select" id="regSrcSel"></select>
+      </div>
+      <div class="dl-src-tip">切换来源或收件人后自动填充下方配送信息，可再手动调整</div>
     </div>
     <div class="dl-dsec">
       <div class="dl-dsec-t">配送信息</div>
@@ -678,6 +710,34 @@
     { clinic: "202611040012", rx: "M2026110000031", name: "李国强", sex: "男", dept: "外科门诊", time: "2026-11-06 11:20:18", dispense: "已收费未发药", reg: 1, receiver: "李国强", phone: "13603551288", addr: "山西省长治市潞州区太行西街66号", express: "同城配送", pkgCount: 1, note: "", ins: "260430000000014", sn: "2118643618394100" }
   ];
 
+  /* 外配标识与外配收件人（演示数据） */
+  var OUTRX = {
+    "M2026110000020": { name: "测试7268", phone: "13579881234", addr: "山西省长治市潞城区府西街12号" },
+    "M2026110000021": { name: "冯小容", phone: "13309088589", addr: "山西省长治市潞城区潞华街58号" },
+    "M2026110000023": { name: "冯小强", phone: "13803450011", addr: "山西省长治市潞城区府西街12号" },
+    "M2026110000026": { name: "冯小容", phone: "13309088589", addr: "山西省长治市潞城区潞华街58号" },
+    "M2026110000029": { name: "黄道", phone: "13835550099", addr: "山西省长治市上党区光明路21号" },
+    "M2026110000031": { name: "李国强", phone: "13603551288", addr: "山西省长治市潞州区太行西街66号" }
+  };
+  /* 患者现住地址（演示数据） */
+  var HOMEADDR = {
+    "测试7268": { phone: "13579881234", addr: "山西省长治市潞城区中华西街66号" },
+    "冯小容": { phone: "13309088589", addr: "山西省长治市潞城区中华西街88号" },
+    "黄道": { phone: "13835550099", addr: "山西省长治市上党区光明路21号" },
+    "患者高": { phone: "13612349876", addr: "北京市朝阳区建国路88号" },
+    "李国强": { phone: "13603551288", addr: "山西省长治市潞州区太行西街66号" }
+  };
+  RX.forEach(function (r) {
+    var o = OUTRX[r.rx];
+    r.outRx = !!o;
+    r.outName = o ? o.name : "";
+    r.outPhone = o ? o.phone : "";
+    r.outAddr = o ? o.addr : "";
+    var h = HOMEADDR[r.name];
+    r.homeAddr = h ? h.addr : "";
+    r.homePhone = h ? h.phone : "";
+  });
+
   /* 药品明细（已登记处方才有配送单明细） */
   var DRUGS = {
     "M2026110000020": [{ code: "30403200201", name: "六神丸", spec: "10粒*12支/盒", unit: "盒", qty: 1, batch: "20250918", usage: "口服" }],
@@ -752,11 +812,13 @@
   function filtered() {
     var dis = $("#fDispense").value;
     var reg = $("#fReg").value;
+    var out = $("#fOutRx").value;
     var patient = $("#fPatient").value.trim().toLowerCase();
     var rxNo = $("#fRxNo").value.trim().toLowerCase();
     return RX.filter(function (r) {
       if (dis && r.dispense !== dis) return false;
       if (reg !== "" && String(r.reg) !== reg) return false;
+      if (out !== "" && String(r.outRx ? 1 : 0) !== out) return false;
       if (patient) {
         var hit = (r.name || "").toLowerCase().indexOf(patient) >= 0 ||
                   (r.phone || "").indexOf(patient) >= 0 ||
@@ -784,6 +846,7 @@
         '<td>' + r.dept + '</td>' +
         '<td>' + r.time + '</td>' +
         '<td><span class="dl-st ' + statCls(r.dispense) + '">' + r.dispense + '</span></td>' +
+        '<td>' + (r.outRx ? "是" : "否") + '</td>' +
         '<td><span class="dl-reg"><i class="dl-dot ' + (r.reg ? "on" : "off") + '"></i>' + (r.reg ? "已登记" : "未登记") + '</span></td>' +
         '<td>' + (r.receiver || "") + '</td>' +
         '<td>' + (r.phone || "") + '</td>' +
@@ -1103,6 +1166,7 @@
       $("#mProv").value = ""; $("#mCity").innerHTML = '<option value="">市</option>';
       $("#mDist").innerHTML = '<option value="">区/县</option>'; $("#mAddrDetail").value = "";
       $("#mNote").value = "";
+      rebuildRegSrc();
       openDrawer("regDrawer", "regDrawerMask");
       $("#mReceiver").focus();
     }
@@ -1119,6 +1183,77 @@
   }
 
   function closeReg() { closeDrawer("regDrawer", "regDrawerMask"); }
+
+  /* ---------- 默认收件人：来源选项与自动填充 ---------- */
+  function fillAddr(addr) {
+    var prov = "", city = "", dist = "";
+    for (var p in REGION) {
+      if (addr.indexOf(p) === 0) {
+        prov = p;
+        for (var c in REGION[p]) {
+          if (addr.indexOf(c) === p.length) {
+            city = c;
+            var ds = REGION[p][c];
+            for (var i = 0; i < ds.length; i++) {
+              if (addr.indexOf(ds[i]) === p.length + c.length) { dist = ds[i]; break; }
+            }
+            break;
+          }
+        }
+        break;
+      }
+    }
+    var prefix = prov + city + dist;
+    $("#mProv").value = prov;
+    $("#mProv").dispatchEvent(new Event("change"));
+    $("#mCity").value = city;
+    $("#mCity").dispatchEvent(new Event("change"));
+    $("#mDist").value = dist;
+    $("#mAddrDetail").value = addr.slice(prefix.length);
+  }
+
+  function fillFromSrc(o) {
+    $("#mReceiver").value = o.name || "";
+    $("#mPhone").value = o.phone || "";
+    fillAddr(o.addr || "");
+  }
+
+  function rebuildRegSrc() {
+    var src = ($$('input[name="regSrc"]').filter(function (x) { return x.checked; })[0] || {}).value || "out";
+    var opts = [];
+    if (src === "out") {
+      modalRows.forEach(function (r) {
+        if (r.outRx && r.outAddr) {
+          opts.push({ name: r.outName || r.name, phone: r.outPhone || "", addr: r.outAddr, label: (r.outName || r.name) + " · " + r.rx + "（外配地址）" });
+        }
+      });
+    } else {
+      var seen = {};
+      modalRows.forEach(function (r) {
+        if (r.homeAddr && !seen[r.name]) {
+          seen[r.name] = 1;
+          opts.push({ name: r.name, phone: r.homePhone || "", addr: r.homeAddr, label: r.name + "（现住地址）" });
+        }
+      });
+    }
+    if (!opts.length && src === "out") {
+      /* 所选处方均无外配地址：自动切换到患者现住地址 */
+      $$('input[name="regSrc"]').forEach(function (x) { if (x.value === "home") x.checked = true; });
+      return rebuildRegSrc();
+    }
+    var selEl = $("#regSrcSel");
+    selEl.innerHTML = opts.map(function (o) { return "<option>" + o.label + "</option>"; }).join("");
+    selEl._opts = opts;
+    if (opts.length) fillFromSrc(opts[0]);
+  }
+
+  $$('input[name="regSrc"]').forEach(function (el) {
+    el.addEventListener("change", rebuildRegSrc);
+  });
+  $("#regSrcSel").addEventListener("change", function () {
+    var o = (this._opts || [])[this.selectedIndex];
+    if (o) fillFromSrc(o);
+  });
 
   function submitReg() {
     var receiver = $("#mReceiver").value.trim();

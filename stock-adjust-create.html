@@ -239,7 +239,7 @@
           <tr>
             <th style="width:40px"><input type="checkbox" id="pkCheckAll"></th>
             <th>药品名称</th><th>药品编码</th><th>药品规格</th><th>厂商</th>
-            <th>批次号</th><th>有效期</th><th style="width:80px" class="num">库存量</th>
+            <th>批次号</th><th>有效期</th><th style="width:80px" class="num">可用库存量</th>
             <th style="width:80px" class="num">进货价</th><th style="width:80px" class="num">零售价</th>
           </tr>
         </thead>
@@ -398,7 +398,7 @@
       ['生产企业','','200px'],
       ['批次号','','130px'],                                       /* 无必填星号 */
       ['<span class="req">*</span>增损数量','num','110px'],
-      ['库存量','num','110px'],
+      ['可用库存量','num','110px'],
       ['进货价','num','90px'],
       ['零售价','num','90px'],
       ['进货价金额合计','num','110px'],
@@ -1006,7 +1006,7 @@
       if(!it.code) errs.push(n+"药品");
       else {
         if(it.qty==="" || !NUM_RE.test(String(it.qty)) || Number(it.qty)<=0) errs.push(n+"增损数量");
-        else if(ST.method==="minus" && Number(it.qty) > Number(it.stockQty||0)) errs.push(n+"报损数量不能超过库存量");
+        else if(ST.method==="minus" && Number(it.qty) > Number(it.stockQty||0)) errs.push(n+"报损数量不能超过可用库存量");
         var tNeed = it.qty ? Number(it.qty) : 0;
         var tHave = (it.traces||[]).length;
         if(ST.method==="add" && tHave !== tNeed) errs.push(n+"追溯码数量（已录 "+tHave+" / 应录 "+tNeed+"）");

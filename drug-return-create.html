@@ -232,7 +232,7 @@
                     <th>规格</th>
                     <th>生产企业</th>
                     <th>批号</th>
-                    <th class="num">库存量</th>
+                    <th class="num">可用库存量</th>
                     <th class="num"><span class="req">*</span>退货量</th>
                     <th class="num">进货价</th>
                     <th class="num">零售价</th>
@@ -288,7 +288,7 @@
           <tr>
             <th style="width:36px"></th>
             <th>药品名称</th><th>编码</th><th>规格</th>
-            <th class="num">库存量</th><th>批号</th>
+            <th class="num">可用库存量</th><th>批号</th>
             <th class="num">进货价</th><th class="num">零售价</th><th>生产企业</th>
           </tr>
         </thead>
@@ -585,7 +585,7 @@
       return;
     }
     if (Number(v) > av) {
-      toast("退货量不能超过库存量（" + av + " " + (it.unit || "") + "）");
+      toast("退货量不能超过可用库存量（" + av + " " + (it.unit || "") + "）");
       t.value = it.qty;
       t.classList.add("is-invalid");
       return;
@@ -1166,7 +1166,7 @@
       var av = stockOf(it);
       var q = String(it.qty);
       if (!/^\d+$/.test(q) || Number(q) <= 0) errs.push(n + "退货量");
-      else if (Number(q) > av) errs.push(n + "退货量超过库存量（" + av + " " + (it.unit || "") + "）");
+      else if (Number(q) > av) errs.push(n + "退货量超过可用库存量（" + av + " " + (it.unit || "") + "）");
     });
     if (doc.items.length && doc.supplier) {
       if (sups.length > 1) {

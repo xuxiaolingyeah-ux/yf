@@ -48,6 +48,13 @@
       <div class="page-head">
         <div class="page-head-left">
           <h1 class="page-title">医保对码</h1>
+          <span class="mi-cat-wrap" style="display:inline-flex;align-items:center;gap:8px;margin-left:20px;">
+            <span class="mi-cat-lbl" style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">目录种类：</span>
+            <select class="select" id="catKind" style="width:132px;">
+              <option value="west" selected>西药中成药</option>
+              <option value="herb">中药饮片</option>
+            </select>
+          </span>
         </div>
         <div class="page-acts">
           <button class="btn btn-primary" id="btnQuick">快捷对照</button>
@@ -153,22 +160,7 @@
           <div class="mi-ins-table-wrap">
             <table class="mi-table mi-ins-table">
               <thead>
-                <tr>
-                  <th class="mi-c-inscode">医保编码</th>
-                  <th class="mi-c-name">医保名称</th>
-                  <th class="mi-c-spec">规格</th>
-                  <th class="mi-c-form">剂型</th>
-                  <th class="mi-c-unit">最小包装单位</th>
-                  <th class="mi-c-factor">系数</th>
-                  <th class="mi-c-vendor">生产企业</th>
-                  <th class="mi-c-approval">批准文号</th>
-                  <th>医保级别</th>
-                  <th>包装材质</th>
-                  <th>限制标志</th>
-                  <th class="mi-c-vendor">限制使用范围</th>
-                  <th>自付比例</th>
-                  <th>版本号</th>
-                </tr>
+                <tr id="insHeadRow"></tr>
               </thead>
               <tbody id="insBody"></tbody>
             </table>
@@ -213,6 +205,7 @@
 
   var state = {
     fee: "国家医保",
+    cat: "west",   /* 目录种类：west=西药中成药 / herb=中药饮片 */
     kw: "",
     mapStatus: "",
     uploadStatus: "",
@@ -282,9 +275,13 @@
     return m.upload || "none";
   }
 
-  /* ---------------- 医保目录池（受页面级筛选影响） ---------------- */
+  /* ---------------- 医保目录池（受收费种类、目录种类影响） ---------------- */
+  var CAT_HERB = ["中药饮片"];
+  var CAT_WEST = ["西成药", "中成药"];
   function insPool() {
+    var cats = state.cat === "herb" ? CAT_HERB : CAT_WEST;
     return (MOCK.insCatalog || []).filter(function (x) {
+      if (cats.indexOf(x.category) < 0) return false;
       if (x.feeType !== state.fee) return false;
       return true;
     });
@@ -779,6 +776,28 @@
 
   function renderIns() {
     var list = insFiltered();
+    var herb = state.cat === "herb";
+
+    /* 表头按目录种类切换 */
+    var HEADS_WEST = [
+      { cls: "mi-c-inscode", t: "医保编码" }, { cls: "mi-c-name", t: "医保名称" },
+      { cls: "mi-c-spec", t: "规格" }, { cls: "mi-c-form", t: "剂型" },
+      { cls: "mi-c-unit", t: "最小包装单位" }, { cls: "mi-c-factor", t: "系数" },
+      { cls: "mi-c-vendor", t: "生产企业" }, { cls: "mi-c-approval", t: "批准文号" },
+      { cls: "", t: "医保级别" }, { cls: "", t: "包装材质" },
+      { cls: "", t: "限制标志" }, { cls: "mi-c-vendor", t: "限制使用范围" },
+      { cls: "", t: "自付比例" }, { cls: "", t: "版本号" }
+    ];
+    var HEADS_HERB = [
+      { cls: "mi-c-inscode", t: "医保编码" }, { cls: "mi-c-name", t: "医保名称" },
+      { cls: "", t: "性味" }, { cls: "", t: "归经" }, { cls: "", t: "品种" },
+      { cls: "mi-c-eff", t: "功能主治" }, { cls: "", t: "泡制方法" },
+      { cls: "", t: "功效分类" }, { cls: "", t: "医保级别" }
+    ];
+    var heads = herb ? HEADS_HERB : HEADS_WEST;
+    $("insHeadRow").innerHTML = heads.map(function (h) {
+      return '<th' + (h.cls ? ' class="' + h.cls + '"' : "") + ">" + h.t + "</th>";
+    }).join("");
 
     /* 已选医保记录被过滤掉时清掉选择 */
     if (state.insCode && !list.some(function (x) { return x.code === state.insCode; })) state.insCode = "";
@@ -791,23 +810,37 @@
 
     $("insBody").innerHTML = pageList.length ? pageList.map(function (x) {
       var on = state.insCode === x.code;
-      return '<tr class="' + (on ? "is-picked" : "") + '" data-ins="' + esc(x.code) + '">' +
-        '<td class="mono" title="' + esc(x.code) + '">' + esc(x.code) + '</td>' +
-        '<td title="' + esc(x.name) + '">' + esc(x.name) + '</td>' +
-        '<td title="' + esc(x.spec) + '">' + esc(x.spec) + '</td>' +
-        '<td>' + esc(x.form) + '</td>' +
-        '<td>' + esc(x.pkgUnit || "—") + '</td>' +
-        '<td>' + esc(x.conv) + '</td>' +
-        '<td title="' + esc(x.vendor) + '">' + esc(x.vendor) + '</td>' +
-        '<td class="mono">' + esc(x.approval) + '</td>' +
-        '<td>' + esc(x.level) + '</td>' +
-        '<td>' + esc(x.packMat || "—") + '</td>' +
-        '<td>' + (x.limitFlag === "1" ? "是" : "否") + '</td>' +
-        '<td title="' + esc(x.limitScope) + '">' + esc(x.limitScope) + '</td>' +
-        '<td>' + esc(x.selfPay || "—") + '</td>' +
-        '<td>' + esc(x.version || "—") + '</td>' +
-      '</tr>';
-    }).join("") : '<tr><td colspan="14" class="empty-cell">没有符合匹配规则的医保药品，可调整匹配规则后重试</td></tr>';
+      var cells;
+      if (herb) {
+        cells =
+          '<td class="mono" title="' + esc(x.code) + '">' + esc(x.code) + '</td>' +
+          '<td title="' + esc(x.name) + '">' + esc(x.name) + '</td>' +
+          '<td>' + esc(x.flavor || "—") + '</td>' +
+          '<td>' + esc(x.meridian || "—") + '</td>' +
+          '<td>' + esc(x.breed || "—") + '</td>' +
+          '<td class="mi-c-eff" style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + esc(x.effect || "") + '">' + esc(x.effect || "—") + '</td>' +
+          '<td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + esc(x.process || "") + '">' + esc(x.process || "—") + '</td>' +
+          '<td>' + esc(x.effectType || "—") + '</td>' +
+          '<td>' + esc(x.level || "—") + '</td>';
+      } else {
+        cells =
+          '<td class="mono" title="' + esc(x.code) + '">' + esc(x.code) + '</td>' +
+          '<td title="' + esc(x.name) + '">' + esc(x.name) + '</td>' +
+          '<td title="' + esc(x.spec) + '">' + esc(x.spec) + '</td>' +
+          '<td>' + esc(x.form) + '</td>' +
+          '<td>' + esc(x.pkgUnit || "—") + '</td>' +
+          '<td>' + esc(x.conv) + '</td>' +
+          '<td title="' + esc(x.vendor) + '">' + esc(x.vendor) + '</td>' +
+          '<td class="mono">' + esc(x.approval) + '</td>' +
+          '<td>' + esc(x.level) + '</td>' +
+          '<td>' + esc(x.packMat || "—") + '</td>' +
+          '<td>' + (x.limitFlag === "1" ? "是" : "否") + '</td>' +
+          '<td title="' + esc(x.limitScope) + '">' + esc(x.limitScope) + '</td>' +
+          '<td>' + esc(x.selfPay || "—") + '</td>' +
+          '<td>' + esc(x.version || "—") + '</td>';
+      }
+      return '<tr class="' + (on ? "is-picked" : "") + '" data-ins="' + esc(x.code) + '">' + cells + '</tr>';
+    }).join("") : '<tr><td colspan="' + (herb ? 9 : 14) + '" class="empty-cell">没有符合匹配规则的医保药品，可调整匹配规则后重试</td></tr>';
 
     $("insPager").innerHTML = pagerHtml(list.length, state.insPage, state.insSize);
     $("btnMap").disabled = !(state.selKey && state.insCode);
@@ -986,6 +1019,14 @@
     });
     $("btnBatchUpload").addEventListener("click", function () {
       doUpload(pickedKeys());
+    });
+
+    /* 标题栏：目录种类切换（西药中成药 / 中药饮片），医保目录联动刷新 */
+    $("catKind").addEventListener("change", function () {
+      state.cat = this.value;
+      state.insCode = "";
+      state.insPage = 1;
+      renderIns();
     });
 
     /* 下半区：匹配规则勾选（实时过滤） */

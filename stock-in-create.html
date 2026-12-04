@@ -47,7 +47,7 @@
 .si-items .qty-wrap .cell-input { width: auto; flex: 1; min-width: 0; }
 .si-items .qty-unit { flex: none; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
 .si-items .w-drug { width: 170px; } .si-items .w-code { width: 100px; } .si-items .w-spec { width: 90px; }
-.si-items .w-pack { width: 90px; } .si-items .w-vendor { width: 180px; } .si-items .w-factor { width: 80px; }
+.si-items .w-pack { width: 90px; } .si-items .w-vendor { width: 180px; } .si-items .w-supplier { width: 130px; } .si-items .w-factor { width: 80px; }
 .si-items .w-unit { width: 70px; } .si-items .w-ins { width: 160px; } .si-items .w-insn { width: 100px; }
 .si-items .w-batch { width: 130px; }
 /* 批次号：可输入 + 下拉可选的组合控件 */
@@ -236,7 +236,6 @@
               <div class="fi"><span class="lbl">提交人：</span><div class="ctrl"><input class="input is-readonly" id="fCreator" readonly></div></div>
               <div class="fi"><span class="lbl">提交时间：</span><div class="ctrl"><input class="input is-readonly" id="fTime" readonly></div></div>
               <div class="fi" style="grid-column: span 2"><span class="lbl">验收情况：</span><div class="ctrl"><input class="input" id="fAccept" placeholder="选填，如：外包装完好，数量核对无误" autocomplete="off"></div></div>
-              <div class="fi fi-full" id="fiNeeds" style="display:none"><span class="lbl">关联采购需求：</span><div class="ctrl"><input class="input is-readonly" id="fNeeds" readonly title=""></div></div>
             </div>
           </div>
 
@@ -302,6 +301,7 @@
       <div class="si-pick-search">
         <div class="fi"><span class="lbl">药品名称/拼音码：</span><input class="input" id="pkKey" autocomplete="off"></div>
         <div class="fi"><span class="lbl">生产企业：</span><input class="input" id="pkVendor" autocomplete="off"></div>
+        <div class="fi"><span class="lbl">供应商：</span><select class="select" id="pkSupplier" style="width:150px;height:30px"><option value="">全部供应商</option></select></div>
         <button class="btn btn-sm" id="pkReset">重置</button>
         <button class="btn btn-sm btn-primary" id="pkSearch">查询</button>
       </div>
@@ -309,7 +309,7 @@
         <thead>
           <tr>
             <th style="width:40px"></th>
-            <th>药品名称</th><th>药品编码</th><th>药品规格</th><th>药品包装</th><th>生产企业</th><th>批准文号</th>
+            <th>药品名称</th><th>药品编码</th><th>药品规格</th><th>生产企业</th><th>供应商</th><th>批准文号</th>
           </tr>
         </thead>
         <tbody id="pickBody"></tbody>
@@ -544,10 +544,10 @@
     method: "", supplier: "", accept: "",
     invoiceMode: "sum", invoiceNo: "", invoiceAmt: "", invoiceDate: "",
     items: [],
-    linkedNeeds: []   /* 关联的采购需求 [{id, code}]，由「从采购需求批量添加」写入 */
+    source: ""       /* 明细来源：manual=新增药品 / need=从采购需求添加 / ship=收货入库，三者互斥 */
   };
 
-  function blankItem(){ return { name:"", code:"", spec:"", packSpec:"", vendor:"", approval:"", factor:"", packUnit:"", insCode:"", insName:"", batch:"", batchSource:"", priceFrom:"", expiry:"", purchase:"", retail:"", qty:"", unq:0, reason:"", invoiceNo:"", traces:[], traceResolved:{} }; }
+  function blankItem(){ return { name:"", code:"", spec:"", packSpec:"", vendor:"", supplier:"", approval:"", factor:"", packUnit:"", insCode:"", insName:"", batch:"", batchSource:"", priceFrom:"", expiry:"", purchase:"", retail:"", qty:"", unq:0, reason:"", invoiceNo:"", traces:[], traceResolved:{} }; }
 
   /* ===== 初始化下拉 ===== */
   /* 入库机构：只读，显示当前登录机构名称 */
@@ -591,8 +591,8 @@
 
   function renderHead(){
     var cols = [
-      ['<span class="req">*</span>药品名称','w-drug'],['药品编码','w-code'],['药品规格','w-spec'],['包装规格','w-pack'],
-      ['生产企业','w-vendor'],['最小换算系数','w-factor'],['包装单位','w-unit'],['国家医保编码','w-ins'],['国家医保名称','w-insn'],
+      ['<span class="req">*</span>药品名称','w-drug'],['药品编码','w-code'],['药品规格','w-spec'],
+      ['生产企业','w-vendor'],['供应商','w-supplier'],['最小换算系数','w-factor'],['国家医保编码','w-ins'],['国家医保名称','w-insn'],
       ['批次号','w-batch'],['<span class="req">*</span>入库量','w-qty'],
       ['<span class="req">*</span>进货价','w-price'],['<span class="req">*</span>零售价','w-price'],['<span class="req">*</span>有效期','w-date'],
       ['合格数量','w-qty'],['<span class="req">*</span>不合格数量','w-qty'],['<span class="req">*</span>不合格原因','w-reason'],
@@ -611,13 +611,13 @@
       var qualified = it.qty!=="" ? SI.qualified(it) : "";
       var curRow = (traceDrawerOpen() && i===traceIdx) || (viewDrawerOpen() && i===viewIdx);
       var h = '<tr data-idx="'+i+'"'+(curRow?' class="row-cur"':'')+'>';
-      h += '<td class="w-drug"><button class="si-drug-btn'+(hasDrug?' has-drug':'')+'" data-act="pick" data-idx="'+i+'"><span class="cell-ellipsis" title="'+SI.esc(it.name)+'">'+(hasDrug?SI.esc(it.name):'请选择药品')+'</span><svg viewBox="0 0 10 6" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 1l4 4 4-4"/></svg></button></td>';
+      /* 药品名称只读展示，点击不可更换药品 */
+      h += '<td class="w-drug"><span class="cell-ellipsis" title="'+SI.esc(it.name)+'">'+(hasDrug?SI.esc(it.name):'—')+'</span></td>';
       h += '<td class="w-code">'+SI.esc(it.code)+'</td>';
       h += '<td class="w-spec">'+SI.esc(it.spec)+'</td>';
-      h += '<td class="w-pack">'+SI.esc(it.packSpec)+'</td>';
       h += '<td class="w-vendor cell-ellipsis" title="'+SI.esc(it.vendor)+'">'+SI.esc(it.vendor)+'</td>';
+      h += '<td class="w-supplier cell-ellipsis" title="'+SI.esc(it.supplier||'')+'">'+SI.esc(it.supplier||'')+'</td>';
       h += '<td class="w-factor num">'+SI.esc(it.factor)+'</td>';
-      h += '<td class="w-unit">'+SI.esc(it.packUnit)+'</td>';
       h += '<td class="w-ins">'+SI.esc(it.insCode)+'</td>';
       h += '<td class="w-insn">'+SI.esc(it.insName)+'</td>';
       /* 批次号：同一控件内可直接输入，也可点击下拉选择已有批次 */
@@ -718,12 +718,6 @@
     var a = e.target.closest("[data-act]");
     if(a){
       var act = a.getAttribute("data-act"), i = parseInt(a.getAttribute("data-idx"),10);
-      if(act==="pick"){
-        /* 抽屉打开时，点药品名称即切换当前行，不弹选药框 */
-        if(traceDrawerOpen()){ switchTrace(i); return; }
-        if(viewDrawerOpen()){ switchViewTrace(i); return; }
-        openPicker(i); return;
-      }
       if(act==="trace"){ switchTrace(i); return; }
       if(act==="traceview"){ switchViewTrace(i); return; }
       if(act==="batchClear"){
@@ -752,7 +746,18 @@
     if(traceDrawerOpen()) switchTrace(ri);
     else if(viewDrawerOpen()) switchViewTrace(ri);
   });
-  $("#btnAddRow").addEventListener("click", function(){ openPicker(-1); });
+  $("#btnAddRow").addEventListener("click", function(){
+    /* 三种录入方式互斥：已有其他来源明细时，先确认清空再新增 */
+    if(ST.items.length && ST.source && ST.source!=="manual"){
+      confirmDlg("新增药品",
+        "当前已录入 "+ST.items.length+" 条药品明细，新增药品将清空这些明细，是否继续？",
+        "清空并新增", true, function(){
+          ST.items=[]; ST.source="manual"; renderItems(); openPicker();
+        });
+      return;
+    }
+    openPicker();
+  });
 
   /* ===== 批次号下拉面板：点击即可选已有批次，也可直接输入批号 ===== */
   var BP = { idx:-1, page:1, list:[], kw:"" };
@@ -901,13 +906,16 @@
   document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeBatchPop(); });
 
   /* ===== 选药弹窗（药品列表，多选；批次号在明细行中选择或手工录入） ===== */
-  var pickIdx = -1;   /* -1=追加模式；>=0 表示从某行打开，首个选中项替换该行 */
   var pickRows = [];  /* 当前过滤出的药品列表 */
+  (function fillPickSuppliers(){
+    $("#pkSupplier").innerHTML = '<option value="">全部供应商</option>' + SI.SUPPLIERS.map(function(s){ return '<option>'+SI.esc(s)+'</option>'; }).join("");
+  })();
   function renderPick(){
-    var k = $("#pkKey").value.trim().toLowerCase(), v = $("#pkVendor").value.trim().toLowerCase();
+    var k = $("#pkKey").value.trim().toLowerCase(), v = $("#pkVendor").value.trim().toLowerCase(), sup = $("#pkSupplier").value;
     pickRows = SI.DRUGS.filter(function(d){
       if(k && d.name.toLowerCase().indexOf(k)<0 && d.py.toLowerCase().indexOf(k)<0) return false;
       if(v && d.vendor.toLowerCase().indexOf(v)<0) return false;
+      if(sup && d.supplier !== sup) return false;
       return true;
     });
     $("#pickEmpty").style.display = pickRows.length ? "none" : "block";
@@ -916,8 +924,8 @@
         +'<td><input type="checkbox" data-pk="'+i+'"></td>'
         +'<td>'+SI.esc(d.name)+'</td>'
         +'<td>'+SI.esc(d.code)+'</td><td>'+SI.esc(d.spec)+'</td>'
-        +'<td>'+SI.esc(d.packSpec)+'</td>'
         +'<td class="cell-ellipsis" title="'+SI.esc(d.vendor)+'">'+SI.esc(d.vendor)+'</td>'
+        +'<td class="cell-ellipsis" title="'+SI.esc(d.supplier||'')+'">'+SI.esc(d.supplier||'')+'</td>'
         +'<td>'+SI.esc(d.approval)+'</td></tr>';
     }).join("");
     $$('#pickBody input[type="checkbox"]').forEach(function(cb){
@@ -941,18 +949,18 @@
     /* 只带药品基础信息；批次号、有效期、价格由明细行选择批次或手工录入 */
     var it = blankItem();
     it.name=d.name; it.code=d.code; it.spec=d.spec; it.packSpec=d.packSpec; it.vendor=d.vendor;
+    it.supplier = d.supplier || ST.supplier || "";
     it.approval=d.approval; it.factor=d.factor; it.packUnit=d.packUnit; it.insCode=d.insCode; it.insName=d.insName;
     return it;
   }
-  function openPicker(i){
-    pickIdx = (typeof i==="number") ? i : -1;
-    $("#pkKey").value=""; $("#pkVendor").value="";
+  function openPicker(){
+    $("#pkKey").value=""; $("#pkVendor").value=""; $("#pkSupplier").value="";
     renderPick();
     $("#pickMask").classList.add("show");
   }
-  function closePicker(){ $("#pickMask").classList.remove("show"); pickIdx=-1; pickRows=[]; }
+  function closePicker(){ $("#pickMask").classList.remove("show"); pickRows=[]; }
   $("#pkSearch").addEventListener("click", renderPick);
-  $("#pkReset").addEventListener("click", function(){ $("#pkKey").value=""; $("#pkVendor").value=""; renderPick(); });
+  $("#pkReset").addEventListener("click", function(){ $("#pkKey").value=""; $("#pkVendor").value=""; $("#pkSupplier").value=""; renderPick(); });
   $("#pickClose").addEventListener("click", closePicker);
   $("#pkCancel").addEventListener("click", closePicker);
   $("#pkOk").addEventListener("click", function(){
@@ -960,18 +968,10 @@
       return pickRows[parseInt(cb.getAttribute("data-pk"),10)];
     });
     if(!sel.length) return;
-    sel.forEach(function(r, j){
-      var it = itemFromPick(r);
-      if(pickIdx>=0 && j===0){
-        /* 替换当前行，保留已录入的数量/追溯码等 */
-        var old = ST.items[pickIdx];
-        it.qty=old.qty; it.unq=old.unq; it.reason=old.reason; it.invoiceNo=old.invoiceNo;
-        it.traces=old.traces; it.traceResolved=old.traceResolved||{};
-        ST.items[pickIdx] = it;
-      } else {
-        ST.items.push(it);
-      }
+    sel.forEach(function(r){
+      ST.items.push(itemFromPick(r));
     });
+    ST.source = "manual";
     closePicker();
     renderItems();
     toast("已添加 "+sel.length+" 条药品明细");
@@ -1080,16 +1080,9 @@
     /* 需求药品在入库药品库中无匹配：保留需求侧基础信息，批号/价格/有效期仍由明细行手工录入 */
     var it = blankItem();
     it.name=a.name; it.code=a.code; it.spec=a.spec; it.vendor=a.vendor;
+    it.supplier = ST.supplier || "";
     it.packUnit=a.unit; it.qty=a.qty;
     return it;
-  }
-  function renderLinkedNeeds(){
-    var wrap = $("#fiNeeds");
-    if(!ST.linkedNeeds.length){ wrap.style.display="none"; return; }
-    wrap.style.display="";
-    var codes = ST.linkedNeeds.map(function(n){ return n.code; });
-    $("#fNeeds").value = codes.join("、");
-    $("#fNeeds").title = codes.join("、");
   }
   function openPn(){
     pnSel = {};
@@ -1098,7 +1091,18 @@
     $("#pnMask").classList.add("show");
   }
   function closePn(){ $("#pnMask").classList.remove("show"); pnSel={}; pnRows=[]; }
-  $("#btnFromNeed").addEventListener("click", openPn);
+  $("#btnFromNeed").addEventListener("click", function(){
+    /* 三种录入方式互斥：已有非本来源明细时，先确认清空再打开 */
+    if(ST.items.length && ST.source!=="need"){
+      confirmDlg("从采购需求添加",
+        "当前已录入 "+ST.items.length+" 条药品明细，批量添加将清空这些明细，并替换为所选采购需求的药品（重复药品入库量取和）。是否继续？",
+        "清空并添加", true, function(){
+          ST.items=[]; ST.source="need"; renderItems(); openPn();
+        });
+      return;
+    }
+    openPn();
+  });
   $("#pnClose").addEventListener("click", closePn);
   $("#pnCancel").addEventListener("click", closePn);
   $("#pnSearch").addEventListener("click", renderPn);
@@ -1110,8 +1114,7 @@
     var selNeeds = pnRows.filter(function(r){ return pnSel[r.id]; });
     function apply(){
       ST.items = agg.map(pnBuildItem);
-      ST.linkedNeeds = selNeeds.map(function(r){ return { id:r.id, code:r.code }; });
-      renderLinkedNeeds();
+      ST.source = "need";
       renderItems();
       closePn();
       toast("已按 "+selNeeds.length+" 个采购需求添加 "+agg.length+" 条药品明细");
@@ -1238,7 +1241,18 @@
     $("#rcMask").classList.add("show");
   }
   function closeRc(){ $("#rcMask").classList.remove("show"); rcSel={}; rcRows=[]; }
-  $("#btnFromShip").addEventListener("click", openRc);
+  $("#btnFromShip").addEventListener("click", function(){
+    /* 三种录入方式互斥：已有非本来源明细时，先确认清空再打开 */
+    if(ST.items.length && ST.source!=="ship"){
+      confirmDlg("收货入库",
+        "当前已录入 "+ST.items.length+" 条药品明细，批量添加将清空这些明细，并替换为所选采购订单的药品（重复药品入库量取和）。是否继续？",
+        "清空并添加", true, function(){
+          ST.items=[]; ST.source="ship"; renderItems(); openRc();
+        });
+      return;
+    }
+    openRc();
+  });
   $("#rcClose").addEventListener("click", closeRc);
   $("#rcCancel").addEventListener("click", closeRc);
   $("#rcSearch").addEventListener("click", renderRc);
@@ -1247,20 +1261,23 @@
   $("#rcOk").addEventListener("click", function(){
     var sel = rcRows.filter(function(r){ return rcSel[r.shipId]; });
     if(!sel.length) return;
-    sel.forEach(function(r){
+    var arr = sel.map(function(r){
       var it = r.drug ? itemFromPick(r.drug) : blankItem();
       if(!r.drug){
         /* 药品库无匹配：保留配送明细侧基础信息 */
         it.name = r.drugName; it.code = r.drugCode || ""; it.spec = r.spec; it.vendor = r.vendor;
       }
+      if(!it.supplier) it.supplier = ST.supplier || "";
       it.batch = r.batchNo; it.batchSource = "auto"; it.priceFrom = r.batchNo || "";
       it.qty = Math.max(0, r.qty - r.recvQty);           /* 入库量默认配送数量（部分收货时取未收数量） */
       it.purchase = r.price==="" ? "" : Number(r.price);  /* 进货价默认采购价格 */
       it.expiry = r.expiry;
       it.invoiceNo = r.invoiceNo;                         /* 发票号随明细 */
       it.traces = rcGenTraces(Number(it.qty)||0);         /* 追溯码自动生成（小包装，等量） */
-      ST.items.push(it);
+      return it;
     });
+    ST.items = arr;   /* 收货入库整体替换明细（三种录入方式互斥） */
+    ST.source = "ship";
     /* 发票录入方式默认按明细 */
     ST.invoiceMode = "detail"; ST.invoiceNo = ""; $("#fInvNo").value = "";
     $$('input[name="invMode"]').forEach(function(rd){ rd.checked = (rd.value==="detail"); });
@@ -1555,6 +1572,8 @@
     ST.invoiceMode = editBill.invoiceMode; ST.invoiceNo = editBill.invoiceNo;
     ST.invoiceAmt = editBill.invoiceAmount; ST.invoiceDate = editBill.invoiceDate;
     ST.items = (editBill.items||[]).map(function(it){ return Object.assign(blankItem(), it); });
+    /* 编辑模式明细来源推断：有关联采购需求 → 从采购需求添加；否则视为手工来源（可继续追加） */
+    ST.source = (editBill.linkedNeeds && editBill.linkedNeeds.length) ? "need" : "manual";
     /* 回填批次来源：批次号存在于已有批次库 → 价格视为自动带出，否则视为手工录入 */
     ST.items.forEach(function(it){
       if(it.batch){
@@ -1578,7 +1597,6 @@
     $$('input[name="invMode"]').forEach(function(r){ r.checked = (r.value===ST.invoiceMode); });
     $("#fInvNo").value = ST.invoiceNo; $("#fInvNo").disabled = detailMode();
     $("#fInvAmt").value = ST.invoiceAmt; $("#fInvDate").value = ST.invoiceDate;
-    ST.linkedNeeds = (editBill.linkedNeeds || []).slice();
     $("#fCreator").value = editBill.creatorName;
     $("#fTime").value = editBill.submitTime;
   } else {
@@ -1586,7 +1604,6 @@
     $("#fTime").value = SI.fmtNow();
   }
   renderItems();
-  renderLinkedNeeds();
 
   /* ===== 校验 ===== */
   var NUM_RE = /^\d+(\.\d{1,2})?$/;
@@ -1632,7 +1649,6 @@
     b.method = ST.method; b.supplier = ST.supplier; b.accept = ST.accept;
     b.invoiceMode = ST.invoiceMode; b.invoiceNo = ST.invoiceNo;
     b.invoiceAmount = ST.invoiceAmt; b.invoiceDate = ST.invoiceDate;
-    b.linkedNeeds = ST.linkedNeeds.slice();   /* 关联采购需求（从采购需求批量添加时记录） */
     b.items = ST.items;
     if(submit){
       b.status = "pending"; b.submitTime = now;

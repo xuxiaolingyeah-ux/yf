@@ -42,20 +42,20 @@
 
   /* ---------- 药品库（选药弹窗数据源） ---------- */
   var DRUGS = [
-    { name: "阿莫西林胶囊", py: "AMXLJN", code: "1210500301", spec: "0.25g×24粒", packSpec: "24粒/盒", vendor: "华北制药股份有限公司", approval: "国药准字H13023917", factor: 24, packUnit: "盒", insCode: "XJ01CA0401010101032", insName: "阿莫西林" },
-    { name: "阿莫西林胶囊", py: "AMXLJN", code: "1210500302", spec: "0.5g×12粒", packSpec: "12粒/盒", vendor: "石药集团中诺药业（石家庄）有限公司", approval: "国药准字H20033293", factor: 12, packUnit: "盒", insCode: "XJ01CA0401010102032", insName: "阿莫西林" },
-    { name: "头孢克肟分散片", py: "TBKFFSP", code: "1210500501", spec: "0.1g×6片", packSpec: "6片/盒", vendor: "上海信谊药厂有限公司", approval: "国药准字H31020315", factor: 6, packUnit: "盒", insCode: "XJ01DD0401010101032", insName: "头孢克肟" },
-    { name: "布洛芬缓释胶囊", py: "BLFHSJN", code: "1210500601", spec: "0.3g×20粒", packSpec: "20粒/盒", vendor: "中美天津史克制药有限公司", approval: "国药准字H10900089", factor: 20, packUnit: "盒", insCode: "XJ02CA0301010101032", insName: "布洛芬" },
-    { name: "奥美拉唑肠溶胶囊", py: "AMLZCRJN", code: "1210500901", spec: "20mg×14粒", packSpec: "14粒/盒", vendor: "常州四药制药有限公司", approval: "国药准字H10950185", factor: 14, packUnit: "盒", insCode: "XA02BC0101010101032", insName: "奥美拉唑" },
-    { name: "复方甘草片", py: "FFGCP", code: "1210501101", spec: "100片", packSpec: "100片/瓶", vendor: "广州白云山制药股份有限公司", approval: "国药准字Z44021234", factor: 100, packUnit: "瓶", insCode: "ZC09AA0101010101032", insName: "复方甘草" },
-    { name: "硝苯地平控释片", py: "XBDPKSP", code: "1210501201", spec: "30mg×7片", packSpec: "7片/盒", vendor: "拜耳医药保健有限公司", approval: "国药准字J20180015", factor: 7, packUnit: "盒", insCode: "XC08CA0101010101032", insName: "硝苯地平" },
-    { name: "盐酸二甲双胍片", py: "YSEJGP", code: "1210501301", spec: "0.5g×20片", packSpec: "20片/盒", vendor: "中美上海施贵宝制药有限公司", approval: "国药准字H31020246", factor: 20, packUnit: "盒", insCode: "XA10BA0101010101032", insName: "二甲双胍" },
-    { name: "左氧氟沙星片", py: "ZYFSXP", code: "1210501401", spec: "0.5g×4片", packSpec: "4片/盒", vendor: "第一三共制药（北京）有限公司", approval: "国药准字H20000567", factor: 4, packUnit: "盒", insCode: "XJ01MA0101010101032", insName: "左氧氟沙星" },
-    { name: "阿托伐他汀钙片", py: "ATFTGP", code: "1210501601", spec: "20mg×7片", packSpec: "7片/盒", vendor: "辉瑞制药有限公司", approval: "国药准字H20051408", factor: 7, packUnit: "盒", insCode: "XC10AA0101010101032", insName: "阿托伐他汀" },
-    { name: "苯磺酸氨氯地平片", py: "BHSALDP", code: "1210501701", spec: "5mg×28片", packSpec: "28片/盒", vendor: "辉瑞制药有限公司", approval: "国药准字H10950224", factor: 28, packUnit: "盒", insCode: "XC08CA0101010102032", insName: "氨氯地平" },
-    { name: "头孢呋辛酯片", py: "TBFXZP", code: "1210501801", spec: "0.25g×12片", packSpec: "12片/盒", vendor: "国药集团致君（深圳）制药有限公司", approval: "国药准字H10980024", factor: 12, packUnit: "盒", insCode: "XJ01DC0401010101032", insName: "头孢呋辛" },
-    { name: "连花清瘟胶囊", py: "LHQWJN", code: "1210501901", spec: "0.35g×24粒", packSpec: "24粒/盒", vendor: "石家庄以岭药业股份有限公司", approval: "国药准字Z20040063", factor: 24, packUnit: "盒", insCode: "ZJV02D0401010101032", insName: "连花清瘟" },
-    { name: "金银花颗粒", py: "JYHKL", code: "1210502001", spec: "10g×20袋", packSpec: "20袋/盒", vendor: "诚辉医药有限公司", approval: "国药准字Z41021201", factor: 20, packUnit: "盒", insCode: "ZC01BA0201010101032", insName: "金银花" }
+    { name: "阿莫西林胶囊", py: "AMXLJN", code: "1210500301", spec: "0.25g×24粒", packSpec: "24粒/盒", vendor: "华北制药股份有限公司", approval: "国药准字H13023917", factor: 24, packUnit: "盒", insCode: "XJ01CA0401010101032", insName: "阿莫西林", supplier: "山东医药集团" },
+    { name: "阿莫西林胶囊", py: "AMXLJN", code: "1210500302", spec: "0.5g×12粒", packSpec: "12粒/盒", vendor: "石药集团中诺药业（石家庄）有限公司", approval: "国药准字H20033293", factor: 12, packUnit: "盒", insCode: "XJ01CA0401010102032", insName: "阿莫西林", supplier: "济南医药供应站" },
+    { name: "头孢克肟分散片", py: "TBKFFSP", code: "1210500501", spec: "0.1g×6片", packSpec: "6片/盒", vendor: "上海信谊药厂有限公司", approval: "国药准字H31020315", factor: 6, packUnit: "盒", insCode: "XJ01DD0401010101032", insName: "头孢克肟", supplier: "上海医药分销" },
+    { name: "布洛芬缓释胶囊", py: "BLFHSJN", code: "1210500601", spec: "0.3g×20粒", packSpec: "20粒/盒", vendor: "中美天津史克制药有限公司", approval: "国药准字H10900089", factor: 20, packUnit: "盒", insCode: "XJ02CA0301010101032", insName: "布洛芬", supplier: "广州医药集团" },
+    { name: "奥美拉唑肠溶胶囊", py: "AMLZCRJN", code: "1210500901", spec: "20mg×14粒", packSpec: "14粒/盒", vendor: "常州四药制药有限公司", approval: "国药准字H10950185", factor: 14, packUnit: "盒", insCode: "XA02BC0101010101032", insName: "奥美拉唑", supplier: "常州药业股份" },
+    { name: "复方甘草片", py: "FFGCP", code: "1210501101", spec: "100片", packSpec: "100片/瓶", vendor: "广州白云山制药股份有限公司", approval: "国药准字Z44021234", factor: 100, packUnit: "瓶", insCode: "ZC09AA0101010101032", insName: "复方甘草", supplier: "广州医药集团" },
+    { name: "硝苯地平控释片", py: "XBDPKSP", code: "1210501201", spec: "30mg×7片", packSpec: "7片/盒", vendor: "拜耳医药保健有限公司", approval: "国药准字J20180015", factor: 7, packUnit: "盒", insCode: "XC08CA0101010101032", insName: "硝苯地平", supplier: "上海医药分销" },
+    { name: "盐酸二甲双胍片", py: "YSEJGP", code: "1210501301", spec: "0.5g×20片", packSpec: "20片/盒", vendor: "中美上海施贵宝制药有限公司", approval: "国药准字H31020246", factor: 20, packUnit: "盒", insCode: "XA10BA0101010101032", insName: "二甲双胍", supplier: "天津医药集团" },
+    { name: "左氧氟沙星片", py: "ZYFSXP", code: "1210501401", spec: "0.5g×4片", packSpec: "4片/盒", vendor: "第一三共制药（北京）有限公司", approval: "国药准字H20000567", factor: 4, packUnit: "盒", insCode: "XJ01MA0101010101032", insName: "左氧氟沙星", supplier: "天津医药集团" },
+    { name: "阿托伐他汀钙片", py: "ATFTGP", code: "1210501601", spec: "20mg×7片", packSpec: "7片/盒", vendor: "辉瑞制药有限公司", approval: "国药准字H20051408", factor: 7, packUnit: "盒", insCode: "XC10AA0101010101032", insName: "阿托伐他汀", supplier: "辉瑞制药" },
+    { name: "苯磺酸氨氯地平片", py: "BHSALDP", code: "1210501701", spec: "5mg×28片", packSpec: "28片/盒", vendor: "辉瑞制药有限公司", approval: "国药准字H10950224", factor: 28, packUnit: "盒", insCode: "XC08CA0101010102032", insName: "氨氯地平", supplier: "辉瑞制药" },
+    { name: "头孢呋辛酯片", py: "TBFXZP", code: "1210501801", spec: "0.25g×12片", packSpec: "12片/盒", vendor: "国药集团致君（深圳）制药有限公司", approval: "国药准字H10980024", factor: 12, packUnit: "盒", insCode: "XJ01DC0401010101032", insName: "头孢呋辛", supplier: "上海医药分销" },
+    { name: "连花清瘟胶囊", py: "LHQWJN", code: "1210501901", spec: "0.35g×24粒", packSpec: "24粒/盒", vendor: "石家庄以岭药业股份有限公司", approval: "国药准字Z20040063", factor: 24, packUnit: "盒", insCode: "ZJV02D0401010101032", insName: "连花清瘟", supplier: "山东医药集团" },
+    { name: "金银花颗粒", py: "JYHKL", code: "1210502001", spec: "10g×20袋", packSpec: "20袋/盒", vendor: "诚辉医药有限公司", approval: "国药准字Z41021201", factor: 20, packUnit: "盒", insCode: "ZC01BA0201010101032", insName: "金银花", supplier: "济南医药供应站" }
   ];
 
   /* ---------- 批次库（按药品编码） ---------- */

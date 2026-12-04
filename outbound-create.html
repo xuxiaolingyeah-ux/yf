@@ -228,7 +228,7 @@
                 <colgroup>
                   <col style="width:160px"><col style="width:100px"><col style="width:108px">
                   <col style="width:170px"><col style="width:88px"><col style="width:90px">
-                  <col style="width:92px"><col style="width:92px"><col style="width:118px">
+                  <col style="width:92px"><col style="width:118px">
                   <col style="width:78px"><col style="width:78px"><col style="width:98px">
                   <col style="width:98px"><col style="width:100px"><col style="width:100px">
                   <col style="width:126px">
@@ -239,7 +239,6 @@
                     <th>药品编码</th>
                     <th>规格</th>
                     <th>生产企业</th>
-                    <th>包装规格</th>
                     <th class="num">最小换算系数</th>
                     <th class="num"><span class="req">*</span>出库数量</th>
                     <th class="num">可用库存量</th>
@@ -522,7 +521,6 @@
         h += '<td>'+OB.esc(it.code)+'</td>';
         h += '<td>'+OB.esc(it.spec)+'</td>';
         h += '<td class="cell-ellipsis" title="'+OB.esc(it.vendor)+'">'+OB.esc(it.vendor)+'</td>';
-        h += '<td>'+OB.esc(it.packSpec)+'</td>';
         h += '<td class="num">'+OB.esc(it.minFactor)+'</td>';
         h += '<td class="num"><div class="qty-wrap"><input class="cell-input" type="number" min="1" max="'+av+'" data-f="qty" data-idx="'+i+'" value="'+it.qty+'">'+(it.minUnit?'<span class="qty-unit">'+OB.esc(it.minUnit)+'</span>':'')+'</div></td>';
         h += '<td class="num" data-c="avail">'+av+'</td>';

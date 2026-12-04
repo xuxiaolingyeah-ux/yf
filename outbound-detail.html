@@ -208,7 +208,7 @@
               <table class="od-items">
                 <colgroup>
                   <col style="width:160px"><col style="width:100px"><col style="width:108px">
-                  <col style="width:170px"><col style="width:88px"><col style="width:90px">
+                  <col style="width:170px"><col style="width:90px">
                   <col style="width:86px"><col style="width:118px"><col style="width:78px">
                   <col style="width:78px"><col style="width:98px"><col style="width:98px">
                   <col style="width:100px"><col style="width:90px"><col style="width:126px">
@@ -219,7 +219,6 @@
                     <th>药品编码</th>
                     <th>规格</th>
                     <th>生产企业</th>
-                    <th>包装规格</th>
                     <th class="num">最小换算系数</th>
                     <th class="num">出库数量</th>
                     <th>批次号</th>
@@ -373,7 +372,6 @@
       h += "<td>"+OB.esc(it.code)+"</td>";
       h += "<td>"+OB.esc(it.spec)+"</td>";
       h += "<td class='cell-ellipsis' title='"+OB.esc(it.vendor)+"'>"+OB.esc(it.vendor)+"</td>";
-      h += "<td>"+OB.esc(it.packSpec)+"</td>";
       h += "<td class='num'>"+OB.esc(it.minFactor)+"</td>";
       h += "<td class='num'>"+OB.esc(it.qty)+(unit?" <span class='qty-unit'>"+OB.esc(unit)+"</span>":"")+"</td>";
       h += "<td>"+OB.esc(it.batch)+"</td>";

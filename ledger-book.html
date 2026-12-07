@@ -40,6 +40,11 @@
 .lb-table tbody tr:hover td { background: var(--table-hover); }
 .lb-table .link-btn + .link-btn { margin-left: 10px; }
 .lb-table .is-off td { color: var(--text-tertiary); }
+/* 状态标识 */
+.lb-st { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.lb-st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.lb-st.on { color: var(--success); }
+.lb-st.off { color: var(--text-placeholder); }
 .lb-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
 .lb-kind { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 3px;
   font-size: 12px; color: var(--primary-dark); background: var(--primary-lighter); border: 1px solid #D6E6FF; }
@@ -124,6 +129,7 @@
         <div class="lb-filter">
           <div class="lb-fields">
             <div class="lb-fi"><span class="lbl">账簿名称：</span><div class="ctrl"><input class="input" id="fName" placeholder="请输入账簿名称" autocomplete="off"></div></div>
+            <div class="lb-fi"><span class="lbl">状态：</span><div class="ctrl"><select class="select" id="fStatus"><option value="">全部状态</option><option value="on">启用</option><option value="off">停用</option></select></div></div>
           </div>
           <div class="lb-filter-acts">
             <button class="btn btn-sm" id="btnReset">重置</button>
@@ -136,11 +142,12 @@
           <table class="lb-table">
             <thead>
               <tr>
-                <th style="width:240px">账簿名称</th>
-                <th style="width:220px">库位</th>
+                <th style="width:220px">账簿名称</th>
+                <th style="width:200px">库位</th>
                 <th>药品种类</th>
+                <th style="width:90px">状态</th>
                 <th style="width:150px">创建时间</th>
-                <th style="width:150px">操作</th>
+                <th style="width:170px">操作</th>
               </tr>
             </thead>
             <tbody id="tbody"></tbody>
@@ -236,7 +243,7 @@
   var editing = null;   /* 当前编辑的账簿 id，null = 新增 */
 
   /* ===== 列表 ===== */
-  var ST = { keyword: "" };
+  var ST = { keyword: "", status: "" };
 
   function bookPeriodCount(bid) {
     return periods.filter(function (p) { return p.bookId === bid && p.status === "done"; }).length;
@@ -245,17 +252,21 @@
   function renderTable() {
     var list = books.filter(function (b) {
       if (ST.keyword && (b.name || "").indexOf(ST.keyword) < 0) return false;
+      if (ST.status && (b.status || "on") !== ST.status) return false;
       return true;
     });
     $("#empty").style.display = list.length ? "none" : "block";
     $("#tbody").innerHTML = list.map(function (b) {
+      var off = (b.status || "on") === "off";
       var kinds = (b.kinds || []).map(function (k) { return '<span class="lb-kind">' + LG.esc(k) + '</span>'; }).join("");
-      return '<tr>'
+      return '<tr' + (off ? ' class="is-off"' : "") + '>'
         + '<td>' + LG.esc(b.name) + '</td>'
         + '<td>' + LG.esc(b.location) + '</td>'
         + '<td><div class="lb-kinds">' + kinds + '</div></td>'
+        + '<td><span class="lb-st ' + (off ? "off" : "on") + '">' + (off ? "停用" : "启用") + '</span></td>'
         + '<td>' + LG.esc((b.createdAt || "").slice(0, 16)) + '</td>'
         + '<td><a class="link-btn" data-op="edit" data-id="' + b.id + '">编辑</a>'
+        + '<a class="link-btn" data-op="toggle" data-id="' + b.id + '">' + (off ? "启用" : "停用") + '</a>'
         + '<a class="link-btn is-danger" data-op="del" data-id="' + b.id + '">删除</a></td>'
         + '</tr>';
     }).join("");
@@ -265,12 +276,15 @@
 
   $("#btnSearch").addEventListener("click", function () {
     ST.keyword = $("#fName").value.trim();
+    ST.status = $("#fStatus").value;
     renderTable();
   });
   $("#fName").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#btnSearch").click(); });
+  $("#fStatus").addEventListener("change", function () { ST.status = this.value; renderTable(); });
   $("#btnReset").addEventListener("click", function () {
     $("#fName").value = "";
-    ST.keyword = ""; renderTable();
+    $("#fStatus").value = "";
+    ST.keyword = ""; ST.status = ""; renderTable();
   });
 
   /* ===== 确认弹窗 ===== */
@@ -406,10 +420,39 @@
 
     if (op === "edit") { openForm(b); return; }
 
+    if (op === "toggle") {
+      var off = (b.status || "on") === "off";
+      /* 停用确认：该账簿将无法生成台账数据 */
+      if (!off) {
+        confirmDlg("停用账簿",
+          "停用后账簿「" + LG.esc(b.name) + "」将无法生成新的台账数据（已生成的台账仍可查看）。确认停用？",
+          "停用", function () {
+            b.status = "off"; LG.saveBooks(books);
+            renderTable(); toast("已停用");
+          });
+      } else {
+        /* 启用前校验：同一库位同一分类不能与其他启用账簿冲突 */
+        var conflict = [];
+        books.forEach(function (x) {
+          if (x.id === b.id || (x.status || "on") === "off" || x.location !== b.location) return;
+          (b.kinds || []).forEach(function (k) {
+            if ((x.kinds || []).indexOf(k) >= 0) conflict.push({ book: x, kind: k });
+          });
+        });
+        if (conflict.length) {
+          toast("库位「" + b.location + "」下的「" + conflict.map(function (c) { return c.kind; }).join("、")
+            + "」已归属启用账簿「" + conflict[0].book.name + "」，请先调整后再启用");
+          return;
+        }
+        b.status = "on"; LG.saveBooks(books);
+        renderTable(); toast("已启用");
+      }
+      return;
+    }
+
     if (op === "del") {
-      var done = bookPeriodCount(b.id);
-      if (done > 0) {
-        toast("该账簿已有 " + done + " 期已生成台账，不能删除，请改为停用");
+      if (bookPeriodCount(b.id) > 0) {
+        toast("当前账簿已存在记录，不能删除，请改为停用");
         return;
       }
       confirmDlg("删除账簿", "删除后该账簿及其未生成的台账期间一并移除，且不可恢复。确认删除「" + LG.esc(b.name) + "」？", "删除", function () {

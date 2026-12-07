@@ -243,9 +243,16 @@
       var book = LG.bookOf(p.bookId) || {};
       var loc = LG.locOf(book.location) || {};
       var done = p.status === "done";
-      var op = done
-        ? '<a class="link-btn" data-op="view" data-id="' + p.id + '">查看</a>'
-        : '<a class="link-btn" data-op="gen" data-id="' + p.id + '">生成数据</a>';
+      var off = (book.status || "on") === "off";
+      var op;
+      if (done) {
+        op = '<a class="link-btn" data-op="view" data-id="' + p.id + '">查看</a>';
+      } else if (off) {
+        /* 账簿停用：不能生成台账数据 */
+        op = '<span style="font-size:12px;color:var(--text-placeholder)" title="账簿已停用，无法生成台账数据">账簿已停用</span>';
+      } else {
+        op = '<a class="link-btn" data-op="gen" data-id="' + p.id + '">生成数据</a>';
+      }
       return '<tr>'
         + '<td>' + p.year + '</td>'
         + '<td>' + p.month + '月</td>'
@@ -303,6 +310,7 @@
     if (op === "gen") {
       var p = LG.periodOf(id); if (!p) return;
       var book = LG.bookOf(p.bookId) || {};
+      if ((book.status || "on") === "off") { toast("该账簿已停用，无法生成台账数据，请先在账簿管理中启用"); return; }
       confirmDlg("生成台账数据",
         '将按账簿 <b>' + LG.esc(book.name) + '</b>（' + LG.esc(book.location) + '）汇总 <b>' + p.year + ' 年 ' + p.month + ' 月</b> 的出入库明细，生成该期间台账。<br><br>生成后数据只读，如需修正请走「重新生成」并保留操作痕迹。',
         "确定生成", function () {
@@ -314,18 +322,26 @@
     }
   }
 
-  /* ===== 批量生成（当前筛选结果内的未生成期间） ===== */
+  /* ===== 批量生成（当前筛选结果内的未生成期间；停用账簿自动跳过） ===== */
   $("#btnBatch").addEventListener("click", function () {
-    var todos = ST.filtered.filter(function (p) { return p.status !== "done"; });
-    if (!todos.length) { toast("当前筛选结果中没有未生成的期间"); return; }
+    var allTodos = ST.filtered.filter(function (p) { return p.status !== "done"; });
+    if (!allTodos.length) { toast("当前筛选结果中没有未生成的期间"); return; }
+    /* 停用账簿的期间不能生成 */
+    var todos = allTodos.filter(function (p) {
+      var b = LG.bookOf(p.bookId);
+      return b && (b.status || "on") !== "off";
+    });
+    var skipped = allTodos.length - todos.length;
+    if (!todos.length) { toast("未生成期间所属账簿均已停用，无法生成台账数据"); return; }
     var years = {};
     todos.forEach(function (p) { years[p.year] = (years[p.year] || 0) + 1; });
     var desc = Object.keys(years).map(function (y) { return y + " 年 " + years[y] + " 期"; }).join("、");
-    confirmDlg("批量生成台账", '当前筛选结果中共有 <b>' + todos.length + '</b> 个未生成期间（' + desc + '），确认一并生成？', "全部生成", function () {
+    var skipTip = skipped ? '<br><br><span style="color:var(--text-tertiary);font-size:12px">另有 ' + skipped + ' 期所属账簿已停用，将自动跳过。</span>' : "";
+    confirmDlg("批量生成台账", '当前筛选结果中共有 <b>' + todos.length + '</b> 个可生成期间（' + desc + '），确认一并生成？' + skipTip, "全部生成", function () {
       var n = LG.generate(todos.map(function (p) { return p.id; }), user);
       periods = LG.loadPeriods();
       applyFilter();
-      toast("已生成 " + n + " 期台账");
+      toast("已生成 " + n + " 期台账" + (skipped ? "；" + skipped + " 期所属账簿已停用，已跳过" : ""));
     });
   });
 

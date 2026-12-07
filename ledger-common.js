@@ -266,13 +266,16 @@
     });
   }
 
-  /* ---------- 生成台账 ---------- */
+  /* ---------- 生成台账 ----------
+   * 停用账簿不允许生成台账数据（页面已拦截，此处为数据层双保险） */
   function generate(ids, user) {
     var list = loadPeriods();
     var now = fmtNow();
     var n = 0;
     list.forEach(function (p) {
       if (ids.indexOf(p.id) >= 0 && p.status !== "done") {
+        var b = bookOf(p.bookId);
+        if (b && b.status === "off") return;
         p.status = "done"; p.genTime = now; p.genBy = (user && user.name) || "系统";
         n++;
       }

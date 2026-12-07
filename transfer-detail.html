@@ -219,9 +219,7 @@
           '<td class="cell-ellipsis" title="' + esc(it.vendor || "—") + '">' + esc(it.vendor || "—") + "</td>" +
           '<td class="num">' + it.stock + '</td><td class="num">' + it.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td></tr>";
       }).join("");
-      var applyTotal = 0;
-      bill.items.forEach(function (it) { applyTotal += Number(it.applyQty) || 0; });
-      sum.innerHTML = '<span class="item">申请合计<b>' + applyTotal + "</b></span>";
+      sum.innerHTML = '<span class="item">明细数量<b>' + bill.items.length + "</b></span>";
     } else if (stage === "out") {
       /* 与调拨出库页的药品明细一致：明细行展示生产企业，批次子行不重复展示 */
       $("itemsTitle").textContent = "出库批次明细";
@@ -283,7 +281,7 @@
       }).join("");
       var so = TR.outSums(bill);
       sum.innerHTML =
-        '<span class="item">调拨合计<b>' + so.qty + "</b></span>" +
+        '<span class="item">明细数量<b>' + bill.batches.length + "</b></span>" +
         '<span class="item">进货价合计<b>' + so.purchase + "</b></span>" +
         '<span class="item">零售价合计<b>' + so.retail + "</b></span>";
     } else {
@@ -350,9 +348,7 @@
       }).join("");
       var si = TR.inSums(bill);
       sum.innerHTML =
-        '<span class="item">入库总量<b>' + si.totalIn + "</b></span>" +
-        '<span class="item">不合格总量<b class="is-bad">' + si.totalBad + "</b></span>" +
-        '<span class="item">合格入库量<b>' + si.good + "</b></span>" +
+        '<span class="item">明细数量<b>' + bill.batches.length + "</b></span>" +
         '<span class="item">进货价合计<b>' + si.purchase + "</b></span>" +
         '<span class="item">零售价合计<b>' + si.retail + "</b></span>";
     }

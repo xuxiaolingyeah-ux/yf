@@ -116,9 +116,7 @@
                 </div>
 
                 <div class="tr-in-sum">
-                  <span class="item">入库总量<b id="sumIn">0</b></span>
-                  <span class="item">不合格总量<b id="sumBad" class="is-bad">0</b></span>
-                  <span class="item">合格入库量<b id="sumGood">0</b></span>
+                  <span class="item">明细数量<b id="sumSku">0</b></span>
                   <span class="item">进货价合计<b id="sumPurchase">0.00</b></span>
                   <span class="item">零售价合计<b id="sumRetail">0.00</b></span>
                 </div>
@@ -281,21 +279,15 @@
   }
 
   function renderSums() {
-    var totalIn = 0, totalBad = 0, purchase = 0, retail = 0;
+    var purchase = 0, retail = 0;
     bill.batches.forEach(function (g) {
       (g.rows || []).forEach(function (r) {
-        var iq = Number(r.inQty) || 0;
-        var b = Number(r.badQty) || 0;
-        var good = Math.max(0, iq - b);
-        totalIn += iq;
-        totalBad += b;
+        var good = Math.max(0, (Number(r.inQty) || 0) - (Number(r.badQty) || 0));
         purchase += good * (Number(r.purchase) || 0);
         retail += good * (Number(r.retail) || 0);
       });
     });
-    $("sumIn").textContent = totalIn;
-    $("sumBad").textContent = totalBad;
-    $("sumGood").textContent = totalIn - totalBad;
+    $("sumSku").textContent = bill.batches.length;
     $("sumPurchase").textContent = TR.money(purchase);
     $("sumRetail").textContent = TR.money(retail);
   }

@@ -111,8 +111,7 @@
                 </div>
 
                 <div class="tr-sum-line">
-                  <span class="item">申请合计<b id="sumApply">0</b></span>
-                  <span class="item">调拨合计<b id="sumAlloc">0</b></span>
+                  <span class="item">明细数量<b id="sumSku">0</b></span>
                   <span class="item">进货价合计<b id="sumPurchase">0.00</b></span>
                   <span class="item">零售价合计<b id="sumRetail">0.00</b></span>
                 </div>
@@ -274,15 +273,8 @@
   }
 
   function renderTotals() {
-    var apply = 0, alloc = 0;
-    bill.batches.forEach(function (g) {
-      apply += g.applyQty;
-      alloc += TR.allocated(g);
-    });
     var s = TR.outSums(bill);
-    $("sumApply").textContent = apply;
-    $("sumAlloc").textContent = alloc;
-    $("sumAlloc").classList.toggle("is-bad", alloc !== apply);
+    $("sumSku").textContent = bill.batches.length;
     $("sumPurchase").textContent = s.purchase;
     $("sumRetail").textContent = s.retail;
   }

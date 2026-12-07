@@ -145,6 +145,7 @@
 <script src="mock.js"></script>
 <script src="selection-common.js"></script>
 <script src="transfer-common.js"></script>
+<script src="outbound-common.js"></script>
 <script>
 (function () {
   var $ = SEL.$, esc = SEL.esc;
@@ -350,6 +351,8 @@
     bill.transferStatus = "done";
     TR.addRecord(bill, "入库", user.name, user.org, "已完成", "入库单号 " + code);
     TR.persist(bill);
+    /* 接收方完成入库：对应出库记录接收状态改为已接收 */
+    if (window.OB) OB.markReceived(bill.id);
     SEL.toast("已确认入库，入库单号 " + code);
     setTimeout(function () { location.href = "transfer.html"; }, 500);
   }

@@ -140,6 +140,7 @@
 <script src="mock.js"></script>
 <script src="selection-common.js"></script>
 <script src="transfer-common.js"></script>
+<script src="outbound-common.js"></script>
 <script>
 (function () {
   var $ = SEL.$, esc = SEL.esc;
@@ -395,6 +396,24 @@
     bill.transferStatus = "in";
     TR.addRecord(bill, "出库", user.name, user.org, "已出库", "出库单号 " + code);
     TR.persist(bill);
+    /* 同步生成出库记录（药品出库）：审核通过、接收状态未接收，待接收方入库后转已接收 */
+    if (window.OB) {
+      var obItems = [];
+      (bill.batches || []).forEach(function (g) {
+        (g.rows || []).forEach(function (r) {
+          obItems.push({
+            name: g.drugName, code: g.drugCode, spec: g.spec, vendor: r.vendor || g.vendor,
+            batch: r.batchNo, expiry: r.expDate, purchase: r.purchase, retail: r.retail, qty: r.outQty
+          });
+        });
+      });
+      OB.createBizOut({
+        method: "调拨出库", srcCode: bill.code, srcId: bill.id,
+        outOrgName: bill.outOrgName, outLocation: bill.outLocationName,
+        inOrgName: bill.applyOrgName, inLocation: bill.applyLocationName,
+        creatorName: user.name, items: obItems, time: bill.outTime
+      });
+    }
     SEL.toast("已确认出库，调拨单号 " + code);
     setTimeout(function () { location.href = "transfer.html"; }, 500);
   }

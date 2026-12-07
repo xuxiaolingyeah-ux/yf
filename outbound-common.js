@@ -237,6 +237,8 @@
     return raw.map(function (b, bi) {
       b.auditStatus = "approved";
       b.auditorId = "";
+      /* 接收状态：有接收方的历史单据默认已签收，最新一张（c1）保持未接收；报损无接收方 */
+      b.recvStatus = b.inOrgId ? (b.id === "c1" ? "" : "done") : "";
       b.auditorName = "系统自动审批";
       b.auditorOrg = "区域中心药房";
       b.auditTime = b.submitTime;
@@ -311,6 +313,92 @@
   /* ---------- 归属机构：出库方优先，退货出库取接收方 ---------- */
   function ownerOrg(b) { return b.outOrgId || b.inOrgId || ""; }
 
+  /* ---------- 接收状态 ----------
+   * 有接收方的单据：接收方签收后为「已接收」，否则「未接收」；
+   * 报损出库等无接收方的单据不涉及接收，展示「—」。 */
+  var RECV = { "": "未接收", done: "已接收" };
+  function recvOf(b) {
+    if (!b || !b.inOrgId) return "";
+    return b.recvStatus === "done" ? "done" : "";
+  }
+  function recvText(b) { return !b || !b.inOrgId ? "—" : RECV[recvOf(b)]; }
+
+  /* ---------- 业务单据自动生成出库记录 ----------
+   * 调拨出库 / 退库出库确认出库后，写入一条出库单：审核已通过、接收状态「未接收」；
+   * 接收方入库后调用 markReceived(srcId) 置为「已接收」。
+   * 直接新增的调外出库不做接收确认，审核通过即视为已接收。 */
+  function orgIdByName(name) {
+    if (!name) return "";
+    var hit = ORGS.filter(function (o) { return o.name === name; })[0];
+    if (hit) return hit.id;
+    /* 各模块机构名称不完全一致（如村室名不同），按机构类型兜底映射 */
+    var byType = function (t) {
+      var o = ORGS.filter(function (x) { return x.type === t; })[0];
+      return o ? o.id : "";
+    };
+    if (name.indexOf("村") >= 0) return byType("village");
+    if (name.indexOf("社区卫生服务中心") >= 0) return byType("member");
+    if (name.indexOf("中心药房") >= 0) return byType("center");
+    return "";
+  }
+  function bizItem(it) {
+    return {
+      name: it.name || "", code: it.code || "", spec: it.spec || "",
+      packSpec: it.packSpec || "", vendor: it.vendor || "",
+      batch: it.batch || "", expiry: it.expiry || "",
+      purchase: Number(it.purchase) || 0, retail: Number(it.retail) || 0,
+      qty: Number(it.qty) || 0, minFactor: it.minFactor || "", traces: []
+    };
+  }
+  function createBizOut(o) {
+    o = o || {};
+    var list = load();
+    /* 幂等：同一来源单据只生成一次 */
+    if (o.srcId) {
+      var dup = list.filter(function (b) { return b.srcId === o.srcId && b.method === o.method; })[0];
+      if (dup) return dup;
+    }
+    var now = o.time || fmtNow();
+    var bill = {
+      id: "c" + Date.now() + Math.floor(Math.random() * 900 + 100),
+      code: newCode(list),
+      method: o.method || "调拨出库",
+      outOrgId: o.outOrgId || orgIdByName(o.outOrgName || ""),
+      outLocation: o.outLocation || "",
+      inOrgId: o.inOrgId || orgIdByName(o.inOrgName || ""),
+      inLocation: o.inLocation || "",
+      creatorId: o.creatorId || "", creatorName: o.creatorName || "系统自动生成",
+      submitTime: now,
+      auditStatus: "approved",
+      auditorId: "", auditorName: "系统自动审批", auditorOrg: "区域药房协同管理系统", auditTime: now,
+      recvStatus: o.recvStatus || "",
+      recvTime: o.recvStatus === "done" ? now : "",
+      srcCode: o.srcCode || "", srcId: o.srcId || "",
+      traceRequired: false,
+      remark: o.remark || "业务单据自动生成",
+      items: (o.items || []).map(bizItem),
+      records: [
+        { node: "提交", person: o.creatorName || "系统自动生成", org: o.outOrgName || "", time: now, result: "已提交", opinion: "业务单据自动生成" },
+        { node: "系统自动审批", person: "系统自动审批", org: "区域药房协同管理系统", time: now, result: "审核通过", opinion: "自动生成单据，系统自动审批" }
+      ]
+    };
+    list.push(bill);
+    save(list);
+    return bill;
+  }
+  /* 接收方入库：按来源单据把对应出库单改为已接收 */
+  function markReceived(srcId) {
+    if (!srcId) return false;
+    var list = load(), hit = false, now = fmtNow();
+    list.forEach(function (b) {
+      if (b.srcId === srcId && b.recvStatus !== "done") {
+        b.recvStatus = "done"; b.recvTime = now; hit = true;
+      }
+    });
+    if (hit) save(list);
+    return hit;
+  }
+
   /* ---------- 审核人映射 ----------
    * 村室出库 → 成员机构审核；成员机构 / 中心药房出库 → 中心药房审核 */
   function auditorFor(orgId) {
@@ -360,6 +448,8 @@
     currentUser: currentUser, setUser: setUser,
     orgOf: orgOf, orgName: orgName, drugOf: drugOf,
     load: load, save: save, billOf: billOf, ownerOrg: ownerOrg,
+    RECV: RECV, recvOf: recvOf, recvText: recvText,
+    orgIdByName: orgIdByName, createBizOut: createBizOut, markReceived: markReceived,
     stockOf: stockOf, reservedOf: reservedOf, availableOf: availableOf, deductStock: deductStock,
     auditorFor: auditorFor, canAudit: canAudit, newCode: newCode,
     traceProgress: traceProgress, traceOk: traceOk,

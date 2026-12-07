@@ -321,7 +321,8 @@
   /* ===== 出库信息 ===== */
   function renderInfo(){
     $("#headCode").textContent = bill.code ? "出库单号：" + bill.code : "草稿未生成单号";
-    $("#headStatus").textContent = "审核状态：" + (OB.AUDIT_STATUS[bill.auditStatus] || "—");
+    $("#headStatus").textContent = "审核状态：" + (OB.AUDIT_STATUS[bill.auditStatus] || "—")
+      + "　接收状态：" + OB.recvText(bill);
     setV("#vMethod", bill.method);
     setV("#vOutOrg", OB.orgName(bill.outOrgId));
     setV("#vOutLocation", bill.outLocation);
@@ -549,6 +550,8 @@
       if(result === "通过"){
         bill.auditStatus = "approved";
         bill.auditTime = now;
+        /* 直接新增的调外出库：无接收签收环节，审核通过即视为已接收 */
+        if (bill.method === "调外出库") { bill.recvStatus = "done"; bill.recvTime = now; }
         OB.deductStock(bill);
         /* 院内调拨：接收侧自动生成「院内调拨入库」入库单（来源单号 = 出库单号） */
         if (window.SI && bill.method === "院内调拨出库") {

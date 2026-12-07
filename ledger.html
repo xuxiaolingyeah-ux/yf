@@ -35,7 +35,8 @@
 .lg-table .col-name { min-width: 168px; }
 .lg-table .col-loc { min-width: 116px; }
 .lg-table .col-kinds { min-width: 240px; }
-.lg-table .col-status { width: 150px; }
+.lg-table .col-status { width: 130px; }
+.lg-table .col-gentime { width: 150px; }
 .lg-table .col-acts { width: 120px; }
 .lg-table .link-btn + .link-btn { margin-left: 10px; }
 /* 药品种类胶囊 */
@@ -137,6 +138,7 @@
                 <th class="col-loc">库位</th>
                 <th class="col-kinds">药品种类</th>
                 <th class="col-status">数据生成状态</th>
+                <th class="col-gentime">数据生成时间</th>
                 <th class="col-acts">操作</th>
               </tr>
             </thead>
@@ -259,8 +261,8 @@
         + '<td title="' + LG.esc(book.code) + '">' + LG.esc(book.name) + '</td>'
         + '<td title="' + LG.esc(loc.pharmacy || "") + '">' + LG.esc(book.location) + '</td>'
         + '<td>' + kindsHtml(book) + '</td>'
-        + '<td><div class="lg-st"><span class="badge ' + (done ? "st-done" : "st-todo") + '">' + (done ? "已生成" : "未生成") + '</span>'
-        + (done && p.genTime ? '<span class="st-time">' + LG.esc(p.genTime.slice(0, 16)) + '</span>' : "") + '</div></td>'
+        + '<td><span class="badge ' + (done ? "st-done" : "st-todo") + '">' + (done ? "已生成" : "未生成") + '</span></td>'
+        + '<td>' + (done && p.genTime ? '<span class="st-time">' + LG.esc(p.genTime.slice(0, 16)) + '</span>' : '<span style="color:var(--text-placeholder)">—</span>') + '</td>'
         + '<td class="col-acts">' + op + '</td>'
         + '</tr>';
     }).join("");

@@ -74,6 +74,9 @@
             <div class="ob-fi"><span class="lbl">接收机构：</span><div class="ctrl"><select class="select" id="fInOrg"></select></div></div>
             <div class="ob-fi"><span class="lbl">出库方式：</span><div class="ctrl"><select class="select" id="fMethod"><option value="">全部</option></select></div></div>
             <div class="ob-fi"><span class="lbl">审核状态：</span><div class="ctrl"><select class="select" id="fStatus"></select></div></div>
+            <div class="ob-fi"><span class="lbl">接收状态：</span><div class="ctrl"><select class="select" id="fRecv">
+              <option value="">全部</option><option value="todo">未接收</option><option value="done">已接收</option>
+            </select></div></div>
           </div>
           <div class="ob-filter-acts">
             <button class="btn btn-sm" id="btnReset">重置 ( R )</button>
@@ -83,7 +86,7 @@
 
         <!-- 表格 -->
         <div class="ob-table-wrap">
-          <table class="ob-table" style="min-width:1210px">
+          <table class="ob-table" style="min-width:1290px">
             <thead>
               <tr>
                 <th style="width:132px">出库单号</th>
@@ -96,6 +99,7 @@
                 <th style="width:70px">提交人</th>
                 <th style="width:150px">提交时间</th>
                 <th style="width:80px">审核状态</th>
+                <th style="width:80px">接收状态</th>
                 <th style="width:170px" class="col-acts">操作</th>
               </tr>
             </thead>
@@ -216,6 +220,7 @@
     var code = $("#fCode").value.trim();
     var org = $("#fOrg").value, loc = $("#fLocation").value, inOrg = $("#fInOrg").value, method = $("#fMethod").value;
     var status = $("#fStatus").value;
+    var recv = $("#fRecv").value;
     var t1 = $("#fT1").value, t2 = $("#fT2").value;
     ST.filtered = list.filter(function(b){
       if(code && b.code.indexOf(code) < 0) return false;
@@ -224,6 +229,8 @@
       if(inOrg && b.inOrgId !== inOrg) return false;
       if(method && b.method !== method) return false;
       if(status && b.auditStatus !== status) return false;
+      if(recv === "done" && OB.recvOf(b) !== "done") return false;
+      if(recv === "todo" && (!b.inOrgId || OB.recvOf(b) === "done")) return false;
       var d = (b.submitTime||"").slice(0,10);
       if(t1 && d < t1) return false;
       if(t2 && d > t2) return false;
@@ -240,7 +247,7 @@
   $("#btnSearch").addEventListener("click", applyFilter);
   $("#btnReset").addEventListener("click", function(){
     $("#fCode").value = ""; $("#fT1").value = ""; $("#fT2").value = "";
-    $("#fOrg").value = ""; $("#fLocation").value = ""; $("#fInOrg").value = ""; $("#fMethod").value = ""; $("#fStatus").value = "";
+    $("#fOrg").value = ""; $("#fLocation").value = ""; $("#fInOrg").value = ""; $("#fMethod").value = ""; $("#fStatus").value = ""; $("#fRecv").value = "";
     applyFilter();
   });
   $("#fCode").addEventListener("keydown", function(e){ if(e.key === "Enter") applyFilter(); });
@@ -368,6 +375,8 @@
       h += "<td>"+OB.esc(b.creatorName)+"</td>";
       h += "<td>"+OB.esc(isDraft ? "—" : b.submitTime)+"</td>";
       h += "<td>"+OB.esc(OB.AUDIT_STATUS[b.auditStatus] || "—")+"</td>";
+      var rt = OB.recvText(b);
+      h += "<td"+ (rt === "已接收" ? " style='color:var(--success)'" : "") +">"+OB.esc(rt)+"</td>";
       h += "<td class='col-acts'>"+acts.join("")+"</td>";
       return h + "</tr>";
     }).join("");

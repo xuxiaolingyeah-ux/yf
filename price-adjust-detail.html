@@ -101,13 +101,17 @@
                     <span class="form-label">创建时间</span>
                     <span class="text-value" id="vCreatedAt"></span>
                   </div>
+                  <div class="form-item span-4">
+                    <span class="form-label">调价说明</span>
+                    <span class="text-value" id="vNote"></span>
+                  </div>
                 </div>
               </section>
 
-              <!-- 调价明细 -->
+              <!-- 药品明细 -->
               <section class="block" id="secItems">
                 <div class="block-head">
-                  <h2 class="block-title">调价明细<span class="count" id="itemCount"></span></h2>
+                  <h2 class="block-title">药品明细<span class="count" id="itemCount"></span></h2>
                 </div>
                 <div class="pa-detail-wrap">
                   <div class="pa-detail-table">
@@ -137,7 +141,6 @@
                       </table>
                     </div>
                     <div class="pa-sum-line">
-                      <span class="psl-title">调价明细合计</span>
                       <span class="psl-item">明细条数<b id="pspCount">0</b></span>
                       <span class="psl-item">进货价差额合计<b id="pspPurchase">0.00</b></span>
                       <span class="psl-item">零售价差额合计<b id="pspRetail">0.00</b></span>
@@ -215,10 +218,11 @@
     $("vActualTime").textContent = bill.actualTime ? bill.actualTime : "--";
     $("vCreator").textContent = bill.creator || "—";
     $("vCreatedAt").textContent = bill.createdAt || "—";
+    $("vNote").textContent = bill.note || "—";
 
     $("itemCount").textContent = "（" + bill.items.length + "）";
     if (!bill.items.length) {
-      $("itemBody").innerHTML = '<tr class="pa-empty-row"><td colspan="16">暂无调价明细</td></tr>';
+      $("itemBody").innerHTML = '<tr class="pa-empty-row"><td colspan="16">暂无药品明细</td></tr>';
     } else {
       $("itemBody").innerHTML = bill.items.map(function (it) {
         return "<tr>" +
@@ -229,7 +233,7 @@
           '<td><div class="cell-ellipsis" title="' + esc(it.supplier) + '">' + esc(it.supplier) + "</div></td>" +
           "<td>" + esc(it.approval) + "</td>" +
           "<td>" + esc(it.batchNo) + "</td>" +
-          '<td class="num">' + it.stock + "</td>" +
+          '<td class="num">' + it.stock + (PA.unitOf(it) ? " " + PA.unitOf(it) : "") + "</td>" +
           "<td>" + esc(it.prodDate) + "</td>" +
           "<td>" + esc(it.expDate) + "</td>" +
           '<td class="num">' + PA.money(it.oldPurchase) + "</td>" +

@@ -199,6 +199,7 @@
 
 <script src="identity.js"></script>
   <script src="stock-return-common.js"></script>
+<script src="outbound-common.js"></script>
 <script>
 (function(){
   "use strict";
@@ -412,6 +413,19 @@
       bill.receiveStatus = "sign";
       bill.records.push({ node:"出库", person:user.name, org:SR.orgName(bill.fromOrgId), time:now, result:"已出库", opinion:"出库单号："+bill.outCode });
       SR.save(list);
+      /* 同步生成出库记录（药品出库）：审核通过、接收状态未接收，待接收方入库后转已接收 */
+      if(window.OB){
+        OB.createBizOut({
+          method:"退库出库", srcCode:bill.code, srcId:bill.id,
+          outOrgName:SR.orgName(bill.fromOrgId), outLocation:bill.fromLocation,
+          inOrgName:SR.orgName(bill.toOrgId), inLocation:bill.toLocation,
+          creatorName:user.name, time:now,
+          items:(bill.items||[]).map(function(it){
+            return { name:it.name, code:it.code, spec:it.spec, packSpec:it.packSpec, vendor:it.vendor,
+              batch:it.batch, expiry:it.expiry, purchase:it.purchase, retail:it.retail, qty:it.qty };
+          })
+        });
+      }
       toast("已出库，出库单号：" + bill.outCode);
       isOut = false;
       isIn = bill.auditStatus==="approved" && bill.receiveStatus==="sign" && user.orgId===bill.toOrgId;
@@ -444,6 +458,8 @@
       bill.records.push({ node:"入库", person:user.name, org:SR.orgName(bill.toOrgId), time:now, result:"已入库",
         opinion:"入库单号："+bill.inCode + (uq>0 ? "；不合格 "+uq+" 盒，线下处理" : "") });
       SR.save(list);
+      /* 接收方完成入库：对应出库记录接收状态改为已接收 */
+      if(window.OB) OB.markReceived(bill.id);
       toast("已入库，入库单号：" + bill.inCode);
       isIn = false;
       renderBase(); renderItems(); renderRecords(); renderFoot();

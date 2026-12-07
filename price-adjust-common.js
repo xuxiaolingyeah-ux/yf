@@ -110,6 +110,16 @@
     return prefix + seq;
   }
 
+  /* 明细行的库存单位：按 drugId + si 回查品规包装单位 */
+  function unitOf(it) {
+    var d = null;
+    for (var i = 0; i < MOCK.drugs.length; i++) {
+      if (MOCK.drugs[i].id === it.drugId) { d = MOCK.drugs[i]; break; }
+    }
+    var s = d && d.specs && d.specs[it.si];
+    return (s && s.pkgUnit) || "";
+  }
+
   /* 两位小数价格格式校验（≥0，最多两位小数） */
   function isPrice(v) {
     return /^\d+(\.\d{1,2})?$/.test(String(v).trim());
@@ -120,6 +130,6 @@
     load: load, save: save, byId: byId, tick: tick, persist: persist,
     user: user, isCreator: isCreator, isAuditor: isAuditor,
     money: money, rowPurchaseDiff: rowPurchaseDiff, rowRetailDiff: rowRetailDiff,
-    sums: sums, newCode: newCode, isPrice: isPrice
+    sums: sums, newCode: newCode, isPrice: isPrice, unitOf: unitOf
   };
 })();

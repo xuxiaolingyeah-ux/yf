@@ -28,6 +28,7 @@
 .sr-form .fi .lbl .req { color: var(--danger); margin-right: 2px; }
 .sr-form .fi .ctrl { flex: 1; min-width: 0; }
 .sr-form .fi .ctrl .input, .sr-form .fi .ctrl .select { width: 100%; }
+.sr-form .fi-half { grid-column: span 2; }
 .sr-form .is-readonly { background: var(--bg-disabled); color: var(--text-secondary); cursor: default; }
 /* 药品明细宽表 */
 .sr-items-wrap { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: auto; max-width: 100%; }
@@ -150,14 +151,14 @@
           <div class="sr-sec">
             <div class="sr-sec-head"><div class="sr-sec-title">退库信息</div></div>
             <div class="sr-form">
-              <div class="fi"><span class="lbl"><span class="req">*</span>退库机构：</span><div class="ctrl"><input class="input is-readonly" id="fFromOrg" readonly></div></div>
               <div class="fi"><span class="lbl"><span class="req">*</span>关联调拨单：</span><div class="ctrl"><input class="input is-readonly" id="fTransferCode" readonly placeholder="未关联，请点击右上角「关联调拨单」"></div></div>
+              <div class="fi"><span class="lbl"><span class="req">*</span>退库机构：</span><div class="ctrl"><input class="input is-readonly" id="fFromOrg" readonly></div></div>
               <div class="fi"><span class="lbl"><span class="req">*</span>退库库位：</span><div class="ctrl"><input class="input is-readonly" id="fFromLocation" readonly placeholder="关联调拨单后自动带入"></div></div>
               <div class="fi"><span class="lbl"><span class="req">*</span>接收机构：</span><div class="ctrl"><input class="input is-readonly" id="fToOrg" readonly placeholder="关联调拨单后自动带入"></div></div>
               <div class="fi"><span class="lbl"><span class="req">*</span>接收库位：</span><div class="ctrl"><input class="input is-readonly" id="fToLocation" readonly placeholder="关联调拨单后自动带入"></div></div>
-
               <div class="fi"><span class="lbl">出库单号：</span><div class="ctrl"><input class="input is-readonly" id="fOutCode" readonly placeholder="出库后自动生成"></div></div>
               <div class="fi"><span class="lbl">入库单号：</span><div class="ctrl"><input class="input is-readonly" id="fInCode" readonly placeholder="入库后自动生成"></div></div>
+              <div class="fi fi-half"><span class="lbl">退库说明：</span><div class="ctrl"><input class="input" id="fNote" placeholder="选填"></div></div>
               <div class="fi"><span class="lbl">提交人：</span><div class="ctrl"><input class="input is-readonly" id="fCreator" readonly></div></div>
               <div class="fi"><span class="lbl">提交时间：</span><div class="ctrl"><input class="input is-readonly" id="fTime" readonly placeholder="提交后回填"></div></div>
             </div>
@@ -179,9 +180,8 @@
                     <th style="width:100px">药品编码</th>
                     <th style="width:100px">药品规格</th>
                     <th style="width:180px">生产企业</th>
-                    <th style="width:90px">包装规格</th>
                     <th style="width:96px">批次号</th>
-                    <th class="num" style="width:86px">当前库存量</th>
+                    <th class="num" style="width:86px">可用库存</th>
                     <th class="num" style="width:86px">可退数量</th>
                     <th style="width:92px"><span class="req">*</span>退库数量</th>
                     <th class="num" style="width:84px">进货价</th>
@@ -196,7 +196,7 @@
               </table>
               <div class="sr-empty-row" id="itemsEmpty">暂无药品明细，请先点击右上角「关联调拨单」带入明细</div>
             </div>
-            <div class="sr-sum-line">已选 <b id="sumRows">0</b> 个批次 · 退库数量合计 <b id="sumQty">0</b> · 进货价合计金额 <b id="sumPurchase">0.00</b> · 零售价合计金额 <b id="sumRetail">0.00</b></div>
+            <div class="sr-sum-line">明细数量 <b id="sumRows">0</b> · 进货价合计金额 <b id="sumPurchase">0.00</b> · 零售价合计金额 <b id="sumRetail">0.00</b></div>
           </div>
         </div>
 
@@ -350,7 +350,6 @@
       h += '<td>'+SR.esc(it.code)+'</td>';
       h += '<td>'+SR.esc(it.spec)+'</td>';
       h += '<td class="cell-ellipsis" title="'+SR.esc(it.vendor)+'">'+SR.esc(it.vendor)+'</td>';
-      h += '<td>'+SR.esc(it.packSpec)+'</td>';
       h += '<td>'+SR.esc(it.batch)+'</td>';
       h += '<td class="num">'+SR.esc(it.stock)+'</td>';
       h += '<td class="num">'+(rem===null ? "—" : rem)+'</td>';
@@ -375,10 +374,9 @@
     updateSums();
   }
   function updateSums(){
-    var p=0, r=0, q=0;
-    ST.items.forEach(function(it){ p+=SR.purchaseAmt(it); r+=SR.retailAmt(it); q+=Number(it.qty||0); });
+    var p=0, r=0;
+    ST.items.forEach(function(it){ p+=SR.purchaseAmt(it); r+=SR.retailAmt(it); });
     $("#sumRows").textContent = ST.items.length;
-    $("#sumQty").textContent = q;
     $("#sumPurchase").textContent = SR.num2(p);
     $("#sumRetail").textContent = SR.num2(r);
   }
@@ -555,6 +553,7 @@
     $("#fFromLocation").value = ST.fromLocation;
     $("#fToOrg").value = (SR.orgOf(ST.toOrgId) || {}).name || "";
     $("#fToLocation").value = ST.toLocation;
+    $("#fNote").value = editBill.note || "";
     $("#fCreator").value = editBill.creatorName;
     $("#fTime").value = editBill.submitTime || "";
     $("#fTime").placeholder = "提交后回填";
@@ -579,7 +578,7 @@
       var n = "第"+(i+1)+"行";
       if(it.qty==="" || !INT_RE.test(String(it.qty)) || Number(it.qty)<=0) errs.push(n+"退库数量（必填且为正整数）");
       else {
-        if(Number(it.qty) > Number(it.stock||0)) errs.push(n+"退库数量不能超过当前库存量（"+it.stock+"）");
+        if(Number(it.qty) > Number(it.stock||0)) errs.push(n+"退库数量不能超过可用库存（"+it.stock+"）");
         var rem = remQtyOf(it.code, it.batch);
         if(rem !== null && Number(it.qty) > rem) errs.push(n+"退库数量不能超过可退数量（"+rem+"，调拨单数量扣除已退）");
       }
@@ -599,6 +598,7 @@
     b.transferCode = ST.transferCode;
     b.fromOrgId = ST.fromOrgId; b.fromLocation = ST.fromLocation;
     b.toOrgId = ST.toOrgId; b.toLocation = ST.toLocation;
+    b.note = $("#fNote").value.trim();
     b.items = ST.items;
     if(submit){
       b.auditStatus = "upper"; b.submitTime = now;

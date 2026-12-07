@@ -23,6 +23,7 @@
 .sr-sec-title { font-size: 13px; font-weight: 500; color: var(--text-primary); padding-left: 8px; margin-bottom: 12px; border-left: 3px solid var(--primary); }
 /* 只读键值：4 列 */
 .sr-view { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px 16px; max-width: 1280px; }
+.sr-view .fi-half { grid-column: span 2; }
 .sr-view .fi { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .sr-view .fi .lbl { width: 104px; flex: none; text-align: right; font-size: 13px; color: var(--text-secondary); white-space: nowrap; line-height: 22px; }
 .sr-view .fi .val { flex: 1; min-width: 0; font-size: 13px; color: var(--text-primary); line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -130,16 +131,18 @@
           <div class="sr-sec" id="secInfo">
             <div class="sr-sec-title">退库信息</div>
             <div class="sr-view">
+              <div class="fi"><span class="lbl">关联调拨单：</span><span class="val" id="vTransferCode"></span></div>
               <div class="fi"><span class="lbl">退库机构：</span><span class="val" id="vFromOrg"></span></div>
               <div class="fi"><span class="lbl">退库库位：</span><span class="val" id="vFromLocation"></span></div>
-              <div class="fi"><span class="lbl">提交人：</span><span class="val" id="vCreator"></span></div>
-              <div class="fi"><span class="lbl">提交时间：</span><span class="val" id="vTime"></span></div>
-
               <div class="fi"><span class="lbl">接收机构：</span><span class="val" id="vToOrg"></span></div>
+
               <div class="fi"><span class="lbl">接收库位：</span><span class="val" id="vToLocation"></span></div>
-              <div class="fi"><span class="lbl">关联调拨单：</span><span class="val" id="vTransferCode"></span></div>
               <div class="fi"><span class="lbl">出库单号：</span><span class="val" id="vOutCode"></span></div>
               <div class="fi"><span class="lbl">入库单号：</span><span class="val" id="vInCode"></span></div>
+              <div class="fi fi-half"><span class="lbl">退库说明：</span><span class="val" id="vNote"></span></div>
+              <div class="fi fi-half"><span class="lbl">入库说明：</span><span class="val" id="vInNote"></span></div>
+              <div class="fi"><span class="lbl">提交人：</span><span class="val" id="vCreator"></span></div>
+              <div class="fi"><span class="lbl">提交时间：</span><span class="val" id="vTime"></span></div>
             </div>
           </div>
 
@@ -236,13 +239,22 @@
     setV("#vCreator", bill.creatorName); setV("#vTime", bill.submitTime);
     setV("#vOutCode", bill.outCode ? bill.outCode : "—（出库后生成）");
     setV("#vInCode", bill.inCode ? bill.inCode : "—（入库后生成）");
+    setV("#vNote", bill.note);
+    /* 入库模式：入库说明可录入；其余状态只读展示 */
+    var vn = $("#vInNote");
+    if(isIn){
+      vn.innerHTML = '<input class="input" id="fInNote" style="width:100%" placeholder="选填">';
+      $("#fInNote").value = bill.inNote || "";
+    } else {
+      vn.textContent = (bill.inNote===null||bill.inNote===undefined||bill.inNote==="") ? "—" : bill.inNote;
+    }
   }
 
   /* ===== 药品明细 ===== */
   function renderItems(){
     var cols = [
       ["药品名称","col-drug","150px"],["药品编码","","100px"],["药品规格","","100px"],["生产企业","","180px"],
-      ["包装规格","","90px"],["批次号","","96px"],["当前库存量","num","86px"],["退库数量","num","86px"],
+      ["批次号","","96px"],["可用库存","num","86px"],["退库数量","num","86px"],
       ["进货价","num","84px"],["零售价","num","84px"],["进货价金额合计","num","110px"],["零售价金额合计","num","110px"],["有效期","","96px"]
     ];
     if(isIn || bill.receiveStatus==="done") cols.push(["入库数量","num","92px"],["不合格数量","num","92px"],["不合格原因","","130px"]);
@@ -257,14 +269,14 @@
       h += '<td class="col-drug cell-ellipsis" title="'+SR.esc(it.name)+'">'+SR.esc(it.name)+'</td>';
       h += "<td>"+SR.esc(it.code)+"</td><td>"+SR.esc(it.spec)+"</td>";
       h += '<td class="cell-ellipsis" title="'+SR.esc(it.vendor)+'">'+SR.esc(it.vendor)+'</td>';
-      h += "<td>"+SR.esc(it.packSpec)+"</td><td>"+SR.esc(it.batch)+"</td>";
+      h += "<td>"+SR.esc(it.batch)+"</td>";
       h += '<td class="num">'+SR.esc(it.stock)+'</td><td class="num">'+SR.esc(it.qty)+(unit?' <span class="qty-unit">'+SR.esc(unit)+'</span>':"")+"</td>";
       h += '<td class="num">'+SR.num2(it.purchase)+'</td><td class="num">'+SR.num2(it.retail)+'</td>';
       h += '<td class="num">'+SR.num2(SR.purchaseAmt(it))+'</td><td class="num">'+SR.num2(SR.retailAmt(it))+"</td>";
       h += "<td>"+SR.esc(it.expiry)+"</td>";
       if(isIn){
         h += '<td class="num"><input class="cell-input num" type="number" min="0" step="1" data-field="inQty" data-idx="'+i+'" value="'+SR.esc(it.inQty)+'"></td>';
-        h += '<td class="num"><input class="cell-input num" type="number" min="0" step="1" data-field="unqQty" data-idx="'+i+'" value="'+SR.esc(it.unqQty||"")+'"></td>';
+        h += '<td class="num"><input class="cell-input num" type="number" min="0" step="1" data-field="unqQty" data-idx="'+i+'" value="'+SR.raw(it.unqQty)+'"></td>';
         h += '<td><select class="cell-select" data-field="unqReason" data-idx="'+i+'"><option value="">请选择</option>'
           + SR.REASONS.map(function(r){ return '<option'+(r===it.unqReason?' selected':'')+'>'+r+'</option>'; }).join("") + '</select></td>';
       } else if(bill.receiveStatus==="done"){
@@ -279,12 +291,7 @@
   /* ===== 合计条 ===== */
   function renderSumLine(){
     var s = SR.sums(bill);
-    var sh = '共 <b>'+(bill.items||[]).length+'</b> 条明细 · 退库数量合计 <b>'+s.qty+'</b> · 进货价合计金额 <b>'+SR.num2(s.purchase)+'</b> · 零售价合计金额 <b>'+SR.num2(s.retail)+'</b>';
-    if(isIn || bill.receiveStatus==="done"){
-      var iq=0, uq=0;
-      bill.items.forEach(function(it){ iq+=Number(it.inQty||0)||0; uq+=Number(it.unqQty||0)||0; });
-      sh += ' · 入库数量合计 <b>'+iq+'</b> · 不合格数量合计 <b>'+uq+'</b>';
-    }
+    var sh = '明细数量 <b>'+(bill.items||[]).length+'</b> · 进货价合计金额 <b>'+SR.num2(s.purchase)+'</b> · 零售价合计金额 <b>'+SR.num2(s.retail)+'</b>';
     $("#sumLine").innerHTML = sh;
   }
 
@@ -427,10 +434,12 @@
       uq += u;
     });
     if(errs.length){ toast("请检查："+errs.slice(0,2).join("、")+(errs.length>2?" 等":"")); return; }
+    var inNote = $("#fInNote") ? $("#fInNote").value.trim() : "";
     confirmDlg("确认入库", "确认入库后系统将自动生成入库单并增加接收方库存，是否继续？", "确认入库", false, function(){
       var now = SR.fmtNow();
       bill.inCode = SR.newCode(list, "RK", "inCode");
       bill.inTime = now;
+      bill.inNote = inNote;
       bill.receiveStatus = "done";
       bill.records.push({ node:"入库", person:user.name, org:SR.orgName(bill.toOrgId), time:now, result:"已入库",
         opinion:"入库单号："+bill.inCode + (uq>0 ? "；不合格 "+uq+" 盒，线下处理" : "") });

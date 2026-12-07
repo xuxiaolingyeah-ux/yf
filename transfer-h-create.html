@@ -107,7 +107,7 @@
                       <th style="width:120px;">药品编码</th>
                       <th style="width:160px;">药品规格</th>
                       <th style="width:150px;">生产企业</th>
-                      <th style="width:110px;" class="num">出库机构库存</th>
+                      <th style="width:110px;" class="num">库存</th>
                       <th style="width:130px;" class="num"><span class="req">*</span>申请数量</th>
                       <th style="width:90px;">操作</th>
                     </tr>
@@ -189,10 +189,23 @@
   function renderLocations() {
     var sel = $("fLocation");
     var list = TR.locationsOfOrg(applyOrg);
-    sel.innerHTML = '<option value="">请选择</option>' + list.map(function (l) {
-      return '<option value="' + l.id + '">' + esc(l.name) + "</option>";
-    }).join("");
-    if (bill.applyLocation) sel.value = bill.applyLocation;
+    if (list.length) {
+      /* 机构有库位时必选：不提供「请选择」，默认带出第一个库位 */
+      sel.innerHTML = list.map(function (l) {
+        return '<option value="' + l.id + '">' + esc(l.name) + "</option>";
+      }).join("");
+      var valid = list.some(function (l) { return l.id === bill.applyLocation; });
+      sel.value = (bill.applyLocation && valid) ? bill.applyLocation : list[0].id;
+    } else {
+      /* 机构没有任何库位时才允许为空 */
+      sel.innerHTML = '<option value="">请选择</option>';
+    }
+    syncAddBtn();
+  }
+
+  /* 库位为空时「添加药品」不可点击 */
+  function syncAddBtn() {
+    $("btnAddItem").disabled = !$("fLocation").value;
   }
 
   function renderItems() {
@@ -208,9 +221,9 @@
           "<td>" + esc(it.drugCode) + "</td>" +
           '<td title="' + esc(it.spec) + '">' + esc(it.spec) + "</td>" +
           '<td class="cell-ellipsis" title="' + esc(it.vendor || "—") + '">' + esc(it.vendor || "—") + "</td>" +
-          '<td class="num">' + it.stock + "</td>" +
+          '<td class="num">' + it.stock + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num"><div class="qty-wrap"><input class="input tr-qty' + (over ? " is-invalid" : "") +
-            '" type="text" inputmode="numeric" data-si="' + i + '" value="' + it.applyQty + '" title="不可超过出库机构库存 ' + it.stock + '">' + (unit ? '<span class="qty-unit">' + esc(unit) + "</span>" : "") + "</div></td>" +
+            '" type="text" inputmode="numeric" data-si="' + i + '" value="' + it.applyQty + '" title="不可超过库存 ' + it.stock + (unit ? " " + esc(unit) : "") + '">' + (unit ? '<span class="qty-unit">' + esc(unit) + "</span>" : "") + "</div></td>" +
           '<td><button class="link-btn is-danger" data-remove="' + i + '">删除</button></td>' +
         "</tr>";
       }).join("");
@@ -253,7 +266,7 @@
             '<th style="width:105px;">药品编码</th>' +
             '<th style="width:140px;">规格</th>' +
             '<th style="width:150px;">生产企业</th>' +
-            '<th style="width:90px;" class="num">出库机构库存</th>' +
+            '<th style="width:90px;" class="num">库存</th>' +
             '<th style="width:90px;">种类</th>' +
           "</tr></thead><tbody id=\"pickBody\"></tbody></table></div>" +
         "</div>" +
@@ -301,7 +314,7 @@
         "<td>" + esc(s.drugCode) + "</td>" +
         "<td>" + esc(s.spec) + "</td>" +
         '<td class="cell-ellipsis" title="' + esc(p.vendor) + '">' + esc(p.vendor) + "</td>" +
-        '<td class="num">' + TR.orgStock(org, s.drugId, s.si) + "</td>" +
+        '<td class="num">' + TR.orgStock(org, s.drugId, s.si) + (s.minUnit ? ' <span class="qty-unit">' + esc(s.minUnit) + "</span>" : "") + "</td>" +
         "<td>" + esc(s.kind) + (added ? '<span class="tr-added">已添加</span>' : "") + "</td>" +
       "</tr>";
     }).join("") : '<tr><td colspan="7" class="tr-empty-cell">没有匹配的药品</td></tr>';
@@ -346,7 +359,7 @@
       if (it && parseInt(inp.value, 10) > it.stock) { inp.classList.add("is-invalid"); overBad = true; }
     });
     if (qtyBad) bad.push("申请数量（需为正整数）");
-    if (overBad) bad.push("申请数量（不可超过出库机构库存）");
+    if (overBad) bad.push("申请数量（不可超过库存）");
     if (!bill.items.length) bad.push("药品明细");
     if (bad.length) { SEL.toast("请完善：" + bad.join("、")); return false; }
     return true;
@@ -393,7 +406,10 @@
   /* ---------------- 事件 ---------------- */
   $("btnBack").addEventListener("click", function () { location.href = "transfer.html"; });
   $("tabClose").addEventListener("click", function () { location.href = "transfer.html"; });
-  $("fLocation").addEventListener("change", function () { this.classList.remove("is-invalid"); });
+  $("fLocation").addEventListener("change", function () {
+    this.classList.remove("is-invalid");
+    syncAddBtn();
+  });
   $("fSupply").addEventListener("change", function () {
     this.classList.remove("is-invalid");
     /* 切换出库机构 = 库存基准变化，已有明细立即清空并提示重选 */
@@ -405,7 +421,11 @@
     }
     renderItems();
   });
-  $("btnAddItem").addEventListener("click", openPicker);
+  $("btnAddItem").addEventListener("click", function () {
+    if (!$("fLocation").value) { SEL.toast("请先选择申请库位"); return; }
+    if (!supplyOrg()) { SEL.toast("请先选择出库机构"); return; }
+    openPicker();
+  });
   $("itemBody").addEventListener("click", function (e) {
     var btn = e.target.closest("[data-remove]");
     if (!btn) return;

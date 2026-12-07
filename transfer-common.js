@@ -191,6 +191,32 @@
     return null;
   }
 
+  /* 规格下的生产企业名称列表 */
+  function vendorNamesOf(drugId, si) {
+    var d = drugOf(drugId);
+    var sp = d && d.specs[si];
+    return ((sp && sp.vendors) || []).map(function (v) { return v.name; });
+  }
+
+  /* 规格 × 生产企业 展开列表：药品明细细化到生产企业（同规格不同厂商为不同明细行） */
+  function specPickList() {
+    var out = [];
+    specList().forEach(function (s) {
+      var vendors = vendorNamesOf(s.drugId, s.si);
+      if (!vendors.length) vendors = ["—"];
+      vendors.forEach(function (v, vi) {
+        out.push({ pkey: s.key + "_" + vi, spec: s, vendor: v });
+      });
+    });
+    return out;
+  }
+
+  function specByPkey(pkey) {
+    var arr = specPickList();
+    for (var i = 0; i < arr.length; i++) if (arr[i].pkey === pkey) return arr[i];
+    return null;
+  }
+
   function batchesOf(drugId, si) {
     return (MOCK.batches && MOCK.batches[drugId + "_" + si]) || [];
   }
@@ -446,6 +472,7 @@
           "<td>" + esc(it.drugName) + "</td>" +
           "<td>" + esc(it.drugCode) + "</td>" +
           "<td>" + esc(it.spec) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(it.vendor || "—") + '">' + esc(it.vendor || "—") + "</td>" +
           '<td class="num">' + it.stock + "</td>" +
           '<td class="num">' + it.applyQty + "</td>" +
         "</tr>";
@@ -651,6 +678,7 @@
     money: money, intVal: intVal,
     allocated: allocated, outSums: outSums, inSums: inSums,
     drugOf: drugOf, specList: specList, specByKey: specByKey, unitOfSpec: unitOfSpec,
+    vendorNamesOf: vendorNamesOf, specPickList: specPickList, specByPkey: specByPkey,
     batchesOf: batchesOf, orgStock: orgStock,
     mountAudit: mountAudit, bindJump: bindJump
   };

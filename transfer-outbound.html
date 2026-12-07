@@ -95,9 +95,11 @@
                   <table class="data-table tr-tree">
                     <thead>
                       <tr>
-                        <th style="width:220px;">药品名称 / 规格</th>
-                        <th style="width:105px;">药品编码</th>
-                        <th style="width:80px;" class="num">申请数量</th>
+                        <th style="width:200px;">药品名称</th>
+                        <th style="width:110px;">药品编码</th>
+                        <th style="width:160px;">药品规格</th>
+                        <th style="width:150px;">生产企业</th>
+                        <th style="width:90px;" class="num">申请数量</th>
                         <th style="width:90px;" class="num">调拨数量</th>
                         <th style="width:115px;" class="num">进货价金额合计</th>
                         <th style="width:115px;" class="num">零售价金额合计</th>
@@ -153,16 +155,26 @@
   var outOrg = TR.orgKey(user);
   var expanded = {};
 
-  /* 每个申请药品确保有对应的批次分组 */
+  /* 每个申请药品确保有对应的批次分组（明细细化到生产企业，分组键含厂商） */
   bill.items.forEach(function (it) {
-    var exists = bill.batches.some(function (g) { return g.drugId === it.drugId && g.si === it.si; });
-    if (!exists) {
+    var vk = it.vendor || "—";
+    var key = it.drugId + "_" + it.si + "_" + vk;
+    var g = null;
+    bill.batches.some(function (x) {
+      if (x.drugId === it.drugId && x.si === it.si) {
+        if (x.key === key || ((!x.vendor || x.vendor === "—") && vk === "—")) { g = x; return true; }
+      }
+      return false;
+    });
+    if (!g) {
       bill.batches.push({
-        key: it.drugId + "_" + it.si, drugId: it.drugId, si: it.si,
+        key: key, drugId: it.drugId, si: it.si,
         drugName: it.drugName, drugCode: it.drugCode,
-        specCode: it.specCode, spec: it.spec, applyQty: it.applyQty,
+        specCode: it.specCode, spec: it.spec, vendor: vk, applyQty: it.applyQty,
         rows: []
       });
+    } else if (!g.vendor) {
+      g.vendor = vk;
     }
   });
 
@@ -212,12 +224,15 @@
       var open = isOpen(g);
       var m = moneyOf(g);
       var unit = TR.unitOfSpec(g.spec);
+      var vendor = g.vendor || (rows[0] && rows[0].vendor) || "—";
       var html =
         '<tr class="tr-tree-parent">' +
           '<td><button class="tr-expander' + (open ? " is-open" : "") + '" data-toggle="' + idx + '" title="展开/收起">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
-          "</button>" + esc(g.drugName) + '<span class="sub">' + esc(g.spec) + "</span></td>" +
+          "</button>" + '<span title="' + esc(g.drugName) + '">' + esc(g.drugName) + "</span></td>" +
           "<td>" + esc(g.drugCode) + "</td>" +
+          '<td title="' + esc(g.spec) + '">' + esc(g.spec) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(vendor) + '">' + esc(vendor) + "</td>" +
           '<td class="num">' + g.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num">' + TR.allocated(g) + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num">' + m.purchase + "</td>" +
@@ -226,13 +241,12 @@
         "</tr>";
 
       if (open) {
-        html += '<tr class="tr-child-wrap"><td colspan="7"><table class="tr-child-table"><thead><tr>' +
+        html += '<tr class="tr-child-wrap"><td colspan="9"><table class="tr-child-table"><thead><tr>' +
           '<th style="width:112px;">批次号</th>' +
-          '<th style="width:210px;">生产企业</th>' +
           '<th style="width:105px;">有效期</th>' +
           '<th style="width:80px;" class="num">进货价</th>' +
           '<th style="width:80px;" class="num">零售价</th>' +
-          '<th style="width:90px;" class="num">当前库存</th>' +
+          '<th style="width:90px;" class="num">可用库存</th>' +
           '<th style="width:100px;" class="num">出库数量</th>' +
           '<th style="width:70px;" class="tr-act-cell">操作</th>' +
         "</tr></thead><tbody>";
@@ -243,11 +257,10 @@
             var q = Number(r.outQty) || 0;
             return "<tr>" +
               "<td>" + esc(r.batchNo) + "</td>" +
-              "<td>" + esc(r.vendor) + "</td>" +
               "<td>" + esc(r.expDate) + "</td>" +
               '<td class="num">' + TR.money(r.purchase) + "</td>" +
               '<td class="num">' + TR.money(r.retail) + "</td>" +
-              '<td class="num">' + r.stock + "</td>" +
+              '<td class="num">' + r.stock + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
               '<td class="num"><div class="qty-wrap"><input class="input tr-qty" type="text" inputmode="numeric" value="' + r.outQty +
                 '" data-g="' + idx + '" data-r="' + ri + '">' + (unit ? '<span class="qty-unit">' + esc(unit) + "</span>" : "") + "</div></td>" +
               '<td class="tr-act-cell"><button class="link-btn is-danger" data-rm="' + idx + '" data-ri="' + ri + '">删除</button></td>' +
@@ -286,19 +299,23 @@
     var g = bill.batches[idx];
     var added = (g.rows || []).map(function (r) { return r.batchNo; });
     var list = TR.batchesOf(g.drugId, g.si);
+    /* 明细细化到生产企业：仅展示与明细厂商一致的批次 */
+    if (g.vendor && g.vendor !== "—") {
+      var matched = list.filter(function (b) { return b.vendor === g.vendor; });
+      if (matched.length) list = matched;
+    }
     var mask = $("modalMask");
     mask.innerHTML =
       '<div class="modal tr-batch-modal">' +
         '<div class="modal-head">' +
-          '<span class="modal-title">添加批次 · ' + esc(g.drugName) + " " + esc(g.spec) + "</span>" +
+          '<span class="modal-title">添加批次 · ' + esc(g.drugName) + " " + esc(g.spec) + " · " + esc(g.vendor || "—") + "</span>" +
           '<button class="drawer-close" data-close="1"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>' +
         "</div>" +
         '<div class="modal-body">' +
           '<div class="tr-batch-pick"><table class="data-table"><thead><tr>' +
             '<th style="width:40px;"><input type="checkbox" id="batchAll"></th>' +
             '<th style="width:130px;">批次号</th>' +
-            "<th>生产企业</th>" +
-            '<th style="width:100px;" class="num">当前库存</th>' +
+            '<th style="width:100px;" class="num">可用库存</th>' +
             '<th style="width:110px;">有效期</th>' +
             '<th style="width:90px;" class="num">进货价</th>' +
             '<th style="width:90px;" class="num">零售价</th>' +
@@ -315,16 +332,16 @@
     $("batchBody").innerHTML = list.length ? list.map(function (b) {
       var already = added.indexOf(b.batchNo) >= 0;
       var disabled = b.stock <= 0 || already;
+      var unit = TR.unitOfSpec(g.spec);
       return '<tr class="' + (disabled ? "is-disabled" : "") + '">' +
         '<td><input type="checkbox" data-batch="' + esc(b.batchNo) + '"' + (disabled ? " disabled" : "") + "></td>" +
         "<td>" + esc(b.batchNo) + "</td>" +
-        "<td>" + esc(b.vendor) + "</td>" +
-        '<td class="num">' + b.stock + "</td>" +
+        '<td class="num">' + b.stock + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
         "<td>" + esc(b.expDate) + "</td>" +
         '<td class="num">' + TR.money(b.purchase) + "</td>" +
         '<td class="num">' + TR.money(b.retail) + "</td>" +
       "</tr>";
-    }).join("") : '<tr><td colspan="7" class="tr-empty-cell">暂无可选批次</td></tr>';
+    }).join("") : '<tr><td colspan="6" class="tr-empty-cell">暂无可选批次</td></tr>';
 
     $("batchAll").addEventListener("change", function () {
       var on = this.checked;

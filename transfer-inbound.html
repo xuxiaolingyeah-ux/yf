@@ -102,6 +102,7 @@
                         <th style="width:180px;">药品名称</th>
                         <th style="width:140px;">药品规格</th>
                         <th style="width:120px;">品规编码</th>
+                        <th style="width:150px;">生产企业</th>
                         <th style="width:80px;" class="num">申请数量</th>
                         <th style="width:80px;" class="num">调拨数量</th>
                         <th style="width:80px;" class="num">入库数量</th>
@@ -228,6 +229,7 @@
           "<td>" + esc(g.drugName) + "</td>" +
           "<td>" + esc(g.spec) + "</td>" +
           "<td>" + esc(g.drugCode) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(g.vendor || (rows[0] && rows[0].vendor) || "—") + '">' + esc(g.vendor || (rows[0] && rows[0].vendor) || "—") + "</td>" +
           '<td class="num">' + g.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num">' + TR.allocated(g) + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num' + (inN ? "" : " is-empty-num") + '">' + (inN || "—") + (inN && unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
@@ -237,9 +239,8 @@
         "</tr>";
 
       if (open) {
-        html += '<tr class="tr-child-wrap"><td></td><td colspan="9"><table class="tr-child-table"><thead><tr>' +
+        html += '<tr class="tr-child-wrap"><td></td><td colspan="10"><table class="tr-child-table"><thead><tr>' +
           '<th style="width:120px;">批次号</th>' +
-          '<th style="width:150px;">生产企业</th>' +
           '<th style="width:95px;">有效期</th>' +
           '<th style="width:90px;" class="num">进货价</th>' +
           '<th style="width:90px;" class="num">零售价</th>' +
@@ -249,13 +250,12 @@
           '<th style="width:130px;"><span class="req">*</span>不合格原因</th>' +
         "</tr></thead><tbody>";
         if (!rows.length) {
-          html += '<tr class="tr-child-empty"><td colspan="9">暂无出库批次</td></tr>';
+          html += '<tr class="tr-child-empty"><td colspan="8">暂无出库批次</td></tr>';
         } else {
           html += rows.map(function (r, ri) {
             var badN2 = Number(r.badQty) || 0;
             return "<tr>" +
               "<td>" + esc(r.batchNo) + "</td>" +
-              "<td>" + esc(r.vendor) + "</td>" +
               "<td>" + esc(r.expDate) + "</td>" +
               '<td class="num">' + TR.money(r.purchase) + "</td>" +
               '<td class="num">' + TR.money(r.retail) + "</td>" +

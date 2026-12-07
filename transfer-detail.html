@@ -208,39 +208,78 @@
       $("itemsTitle").textContent = "申请明细";
       head.innerHTML = "<tr>" +
         '<th style="width:230px;">药品名称</th><th style="width:140px;">药品编码</th>' +
-        '<th style="width:200px;">规格</th><th style="width:110px;" class="num">' +
+        '<th style="width:200px;">药品规格</th><th style="width:150px;">生产企业</th>' +
+        '<th style="width:110px;" class="num">' +
         (bill.createType === "horizontal" ? "出库机构库存" : "机构库存") + "</th>" +
         '<th style="width:110px;" class="num">申请数量</th></tr>';
       body.innerHTML = bill.items.map(function (it) {
         var unit = TR.unitOfSpec(it.spec);
         return "<tr><td>" + esc(it.drugName) + "</td><td>" + esc(it.drugCode) + "</td>" +
-          "<td>" + esc(it.spec) + '</td><td class="num">' + it.stock + '</td><td class="num">' + it.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td></tr>";
+          "<td>" + esc(it.spec) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(it.vendor || "—") + '">' + esc(it.vendor || "—") + "</td>" +
+          '<td class="num">' + it.stock + '</td><td class="num">' + it.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td></tr>";
       }).join("");
       var applyTotal = 0;
       bill.items.forEach(function (it) { applyTotal += Number(it.applyQty) || 0; });
       sum.innerHTML = '<span class="item">申请合计<b>' + applyTotal + "</b></span>";
     } else if (stage === "out") {
+      /* 与调拨出库页的药品明细一致：明细行展示生产企业，批次子行不重复展示 */
       $("itemsTitle").textContent = "出库批次明细";
+      tbl.classList.add("tr-in-tree");
       head.innerHTML = "<tr>" +
-        '<th style="width:120px;">批次号</th><th>生产企业</th>' +
-        '<th style="width:90px;" class="num">出库数量</th>' +
-        '<th style="width:90px;" class="num">进货价</th>' +
-        '<th style="width:90px;" class="num">零售价</th>' +
-        '<th style="width:100px;">有效期</th></tr>';
-      body.innerHTML = (bill.batches || []).map(function (g) {
+        '<th style="width:36px;"></th>' +
+        '<th style="width:180px;">药品名称</th>' +
+        '<th style="width:110px;">药品编码</th>' +
+        '<th style="width:160px;">药品规格</th>' +
+        '<th style="width:150px;">生产企业</th>' +
+        '<th style="width:90px;" class="num">申请数量</th>' +
+        '<th style="width:90px;" class="num">调拨数量</th>' +
+        '<th style="width:115px;" class="num">进货价金额合计</th>' +
+        '<th style="width:115px;" class="num">零售价金额合计</th></tr>';
+      body.innerHTML = (bill.batches || []).map(function (g, idx) {
+        var rows = g.rows || [];
+        var open = isOpen(g);
         var unit = TR.unitOfSpec(g.spec);
-        var rows = (g.rows || []).map(function (r) {
-          return '<tr class="tr-batch-row">' +
-            "<td>" + esc(r.batchNo) + "</td>" +
-            "<td>" + esc(r.vendor) + "</td>" +
-            '<td class="num">' + r.outQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
-            '<td class="num">' + TR.money(r.purchase) + "</td>" +
-            '<td class="num">' + TR.money(r.retail) + "</td>" +
-            "<td>" + esc(r.expDate) + "</td>" +
-          "</tr>";
-        }).join("");
-        return '<tr class="tr-spec-row"><td colspan="6">' + esc(g.drugName) + '<span class="sub">' + esc(g.spec) +
-          " · 申请 " + g.applyQty + " · 调拨 " + TR.allocated(g) + (unit ? " " + esc(unit) : "") + "</span></td></tr>" + rows;
+        var vendor = g.vendor || (rows[0] && rows[0].vendor) || "—";
+        var p = 0, rt = 0;
+        rows.forEach(function (r) {
+          var q = Number(r.outQty) || 0;
+          p += q * (Number(r.purchase) || 0);
+          rt += q * (Number(r.retail) || 0);
+        });
+        var html = '<tr class="tr-tree-parent">' +
+          '<td><button class="tr-expander' + (open ? " is-open" : "") + '" data-toggle="' + idx + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></td>' +
+          "<td>" + esc(g.drugName) + "</td>" +
+          "<td>" + esc(g.drugCode) + "</td>" +
+          "<td>" + esc(g.spec) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(vendor) + '">' + esc(vendor) + "</td>" +
+          '<td class="num">' + g.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
+          '<td class="num">' + TR.allocated(g) + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
+          '<td class="num">' + TR.money(p) + "</td>" +
+          '<td class="num">' + TR.money(rt) + "</td>" +
+        "</tr>";
+        if (open) {
+          html += '<tr class="tr-child-wrap"><td></td><td colspan="8"><table class="tr-child-table"><thead><tr>' +
+            '<th style="width:120px;">批次号</th>' +
+            '<th style="width:95px;">有效期</th>' +
+            '<th style="width:90px;" class="num">进货价</th>' +
+            '<th style="width:90px;" class="num">零售价</th>' +
+            '<th style="width:90px;" class="num">可用库存</th>' +
+            '<th style="width:90px;" class="num">出库数量</th>' +
+          "</tr></thead><tbody>" +
+          (rows.length ? rows.map(function (r) {
+            return "<tr>" +
+              "<td>" + esc(r.batchNo) + "</td>" +
+              "<td>" + esc(r.expDate) + "</td>" +
+              '<td class="num">' + TR.money(r.purchase) + "</td>" +
+              '<td class="num">' + TR.money(r.retail) + "</td>" +
+              '<td class="num">' + (r.stock === undefined ? "—" : r.stock + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "")) + "</td>" +
+              '<td class="num">' + (Number(r.outQty) || 0) + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
+            "</tr>";
+          }).join("") : '<tr class="tr-child-empty"><td colspan="6">暂无批次明细</td></tr>') +
+          "</tbody></table></td></tr>";
+        }
+        return html;
       }).join("");
       var so = TR.outSums(bill);
       sum.innerHTML =
@@ -255,6 +294,7 @@
         '<th style="width:180px;">药品名称</th>' +
         '<th style="width:140px;">药品规格</th>' +
         '<th style="width:120px;">品规编码</th>' +
+        '<th style="width:140px;">生产企业</th>' +
         '<th style="width:80px;" class="num">申请数量</th>' +
         '<th style="width:80px;" class="num">调拨数量</th>' +
         '<th style="width:80px;" class="num">入库数量</th>' +
@@ -268,11 +308,13 @@
         rows.forEach(function (r) { inN += Number(r.inQty) || 0; });
         var m = groupMoney(g);
         var unit = TR.unitOfSpec(g.spec);
+        var vendor = g.vendor || (rows[0] && rows[0].vendor) || "—";
         var html = '<tr class="tr-tree-parent">' +
           '<td><button class="tr-expander' + (open ? " is-open" : "") + '" data-toggle="' + idx + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></td>' +
           "<td>" + esc(g.drugName) + "</td>" +
           "<td>" + esc(g.spec) + "</td>" +
           "<td>" + esc(g.drugCode) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(vendor) + '">' + esc(vendor) + "</td>" +
           '<td class="num">' + g.applyQty + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num">' + TR.allocated(g) + (unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
           '<td class="num">' + (inN || "—") + (inN && unit ? ' <span class="qty-unit">' + esc(unit) + "</span>" : "") + "</td>" +
@@ -283,7 +325,6 @@
         if (open) {
           html += '<tr class="tr-child-wrap"><td></td><td colspan="9"><table class="tr-child-table"><thead><tr>' +
             '<th style="width:120px;">批次号</th>' +
-            '<th style="width:150px;">生产企业</th>' +
             '<th style="width:95px;">有效期</th>' +
             '<th style="width:90px;" class="num">进货价</th>' +
             '<th style="width:90px;" class="num">零售价</th>' +
@@ -294,7 +335,6 @@
           (rows.length ? rows.map(function (r) {
             return "<tr>" +
               "<td>" + esc(r.batchNo) + "</td>" +
-              "<td>" + esc(r.vendor) + "</td>" +
               "<td>" + esc(r.expDate) + "</td>" +
               '<td class="num">' + TR.money(r.purchase) + "</td>" +
               '<td class="num">' + TR.money(r.retail) + "</td>" +
@@ -303,7 +343,7 @@
               /* 不合格原因按批次子行展示：与录入页一致 */
               "<td>" + (Number(r.badQty) > 0 ? esc(r.badReason || "—") : "—") + "</td>" +
             "</tr>";
-          }).join("") : '<tr class="tr-child-empty"><td colspan="8">暂无批次明细</td></tr>') +
+          }).join("") : '<tr class="tr-child-empty"><td colspan="7">暂无批次明细</td></tr>') +
           "</tbody></table></td></tr>";
         }
         return html;
@@ -318,7 +358,7 @@
     }
 
     if (!body.innerHTML) {
-      var emptyCols = stage === "apply" ? 5 : (stage === "out" ? 6 : 10);
+      var emptyCols = stage === "apply" ? 6 : (stage === "out" ? 9 : 11);
       body.innerHTML = '<tr><td colspan="' + emptyCols + '" class="tr-empty-cell">暂无明细</td></tr>';
     }
   }

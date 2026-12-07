@@ -103,9 +103,10 @@
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th style="width:230px;">药品名称</th>
-                      <th style="width:130px;">药品编码</th>
-                      <th style="width:180px;">规格</th>
+                      <th style="width:210px;">药品名称</th>
+                      <th style="width:120px;">药品编码</th>
+                      <th style="width:160px;">药品规格</th>
+                      <th style="width:150px;">生产企业</th>
                       <th style="width:110px;" class="num">出库机构库存</th>
                       <th style="width:130px;" class="num"><span class="req">*</span>申请数量</th>
                       <th style="width:90px;">操作</th>
@@ -197,7 +198,7 @@
   function renderItems() {
     var body = $("itemBody");
     if (!bill.items.length) {
-      body.innerHTML = '<tr><td colspan="6" class="tr-empty-cell">请先选择出库机构，再点击「添加药品」</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="tr-empty-cell">请先选择出库机构，再点击「添加药品」</td></tr>';
     } else {
       body.innerHTML = bill.items.map(function (it, i) {
         var over = /^\d+$/.test(String(it.applyQty)) && parseInt(it.applyQty, 10) > it.stock;
@@ -206,6 +207,7 @@
           '<td title="' + esc(it.drugName) + '">' + esc(it.drugName) + "</td>" +
           "<td>" + esc(it.drugCode) + "</td>" +
           '<td title="' + esc(it.spec) + '">' + esc(it.spec) + "</td>" +
+          '<td class="cell-ellipsis" title="' + esc(it.vendor || "—") + '">' + esc(it.vendor || "—") + "</td>" +
           '<td class="num">' + it.stock + "</td>" +
           '<td class="num"><div class="qty-wrap"><input class="input tr-qty' + (over ? " is-invalid" : "") +
             '" type="text" inputmode="numeric" data-si="' + i + '" value="' + it.applyQty + '" title="不可超过出库机构库存 ' + it.stock + '">' + (unit ? '<span class="qty-unit">' + esc(unit) + "</span>" : "") + "</div></td>" +
@@ -247,9 +249,10 @@
           "</div>" +
           '<div class="tr-pick-wrap"><table class="data-table"><thead><tr>' +
             '<th style="width:40px;"><input type="checkbox" id="pickAll"></th>' +
-            '<th style="width:180px;">药品名称</th>' +
-            '<th style="width:110px;">药品编码</th>' +
-            '<th style="width:150px;">规格</th>' +
+            '<th style="width:170px;">药品名称</th>' +
+            '<th style="width:105px;">药品编码</th>' +
+            '<th style="width:140px;">规格</th>' +
+            '<th style="width:150px;">生产企业</th>' +
             '<th style="width:90px;" class="num">出库机构库存</th>' +
             '<th style="width:90px;">种类</th>' +
           "</tr></thead><tbody id=\"pickBody\"></tbody></table></div>" +
@@ -278,27 +281,30 @@
   }
 
   function addedKeys() {
-    return bill.items.map(function (it) { return it.drugId + "_" + it.si; });
+    return bill.items.map(function (it) { return it.vkey || (it.drugId + "_" + it.si); });
   }
 
   function renderPick() {
     var keys = addedKeys();
     var org = supplyOrg();
-    var rows = TR.specList().filter(function (s) {
+    var rows = TR.specPickList().filter(function (p) {
       if (!pickState.kw) return true;
-      return (s.drugName + s.drugCode + s.spec).toLowerCase().indexOf(pickState.kw) >= 0;
+      var s = p.spec;
+      return (s.drugName + s.drugCode + s.spec + p.vendor).toLowerCase().indexOf(pickState.kw) >= 0;
     });
-    $("pickBody").innerHTML = rows.length ? rows.map(function (s) {
-      var added = keys.indexOf(s.key) >= 0;
+    $("pickBody").innerHTML = rows.length ? rows.map(function (p) {
+      var s = p.spec;
+      var added = keys.indexOf(p.pkey) >= 0;
       return '<tr class="' + (added ? "is-disabled" : "") + '">' +
-        '<td><input type="checkbox" data-key="' + s.key + '"' + (added ? " disabled" : "") + "></td>" +
+        '<td><input type="checkbox" data-key="' + p.pkey + '"' + (added ? " disabled" : "") + "></td>" +
         "<td>" + esc(s.drugName) + "</td>" +
         "<td>" + esc(s.drugCode) + "</td>" +
         "<td>" + esc(s.spec) + "</td>" +
+        '<td class="cell-ellipsis" title="' + esc(p.vendor) + '">' + esc(p.vendor) + "</td>" +
         '<td class="num">' + TR.orgStock(org, s.drugId, s.si) + "</td>" +
         "<td>" + esc(s.kind) + (added ? '<span class="tr-added">已添加</span>' : "") + "</td>" +
       "</tr>";
-    }).join("") : '<tr><td colspan="6" class="tr-empty-cell">没有匹配的药品</td></tr>';
+    }).join("") : '<tr><td colspan="7" class="tr-empty-cell">没有匹配的药品</td></tr>';
   }
 
   function addPicked() {
@@ -306,8 +312,10 @@
     if (!chosen.length) { SEL.toast("请先勾选要调拨的药品"); return; }
     var org = supplyOrg();
     chosen.forEach(function (cb) {
-      var s = TR.specByKey(cb.getAttribute("data-key"));
+      var p = TR.specByPkey(cb.getAttribute("data-key"));
+      var s = p.spec;
       bill.items.push({
+        vkey: p.pkey, vendor: p.vendor,
         drugId: s.drugId, si: s.si,
         drugCode: s.drugCode, drugName: s.drugName,
         specCode: s.specCode, spec: s.spec,

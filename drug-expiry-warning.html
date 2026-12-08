@@ -488,7 +488,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
     <div class="modal-body">
       <div class="tip">已勾选 <b id="batchCount">0</b> 个药品，将统一设置效期提示天数：</div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <input class="inline-num" id="batchDays" type="number" min="1" max="365" placeholder="请输入天数（1-365）" style="width:190px;"> 天
+        <input class="inline-num" id="batchDays" type="number" min="1" placeholder="请输入大于等于 1 的整数" style="width:190px;"> 天
       </div>
     </div>
     <div class="modal-foot">
@@ -813,7 +813,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
         + '<td class="left" title="'+s.name+'">' + s.name + '</td>'
         + '<td class="left" title="'+s.spec+'">' + s.spec + '</td>'
         + '<td class="left" title="'+s.manufacturer+'">' + s.manufacturer + '</td>'
-        + '<td><input class="inline-num'+warnCls+'" data-key="'+s._key+'" type="number" min="1" max="365" value="'+s.days+'"> 天</td>'
+        + '<td><input class="inline-num'+warnCls+'" data-key="'+s._key+'" type="number" min="1" value="'+s.days+'"> 天</td>'
         + '<td>' + s.stock + '</td>'
         + '<td>' + s.cat + '</td>'
         + '</tr>';
@@ -930,7 +930,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
     var t = e.target.closest('input.inline-num');
     if(!t) return;
     var key = t.getAttribute('data-key');
-    var v = Math.min(365, Math.max(1, parseInt(t.value, 10) || 60));
+    var v = Math.max(1, parseInt(t.value, 10) || 60);
     var s = settings[key];
     if(!s) return;
     s.days = v;
@@ -979,7 +979,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
   });
   $('batchOk').addEventListener('click', function(){
     var v = parseInt($('batchDays').value, 10);
-    if(!(v >= 1 && v <= 365)){ toast('请输入 1-365 之间的天数'); return; }
+    if(!(v >= 1)){ toast('请输入大于等于 1 的整数'); return; }
     var keys = Object.keys(selected), n = keys.length;
     keys.forEach(function(k){
       if(settings[k]) settings[k].days = v;

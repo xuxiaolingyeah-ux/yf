@@ -169,6 +169,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
 .status i{width:6px;height:6px;border-radius:50%;display:inline-block;flex:0 0 6px;}
 .status .dot-green{background:var(--green);}
 .status .dot-red{background:var(--red);}
+.status .dot-amber{background:var(--amber);}
 .empty{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   color:var(--text-3);gap:10px;pointer-events:none;background:#fff;
@@ -325,6 +326,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
               <select id="statusSelect">
                 <option value="all">全部</option>
                 <option value="expired">已过期</option>
+                <option value="soon">即将过期</option>
                 <option value="normal">未过期</option>
               </select>
               <span class="arrow"></span>
@@ -501,7 +503,24 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var RADIO_LABEL = { expired:'已过期', normal:'未过期' };
+  var RADIO_LABEL = { expired:'已过期', soon:'即将过期', normal:'未过期' };
+
+  /* 默认效期提示天数（与效期提示设置保持一致） */
+  function defaultWarnDays(name){
+    if(name.indexOf('头孢') > -1 || name.indexOf('曲松') > -1) return 90;
+    if(name.indexOf('维生素') > -1) return 30;
+    if(name.indexOf('三唑仑') > -1 || name.indexOf('艾司唑仑') > -1) return 90;
+    return 60;
+  }
+  /* 按剩余天数与提示天数判定效期状态 */
+  function statusOf(days, warnDays){
+    if(days < 0) return 'expired';
+    return days <= warnDays ? 'soon' : 'normal';
+  }
+  function applyWarnDays(r, d){
+    r.warnDays = d;
+    r.status = statusOf(r.days, d);
+  }
 
   /* ============================================================
    *  机构 / 库位 数据（库位为全部库位的并集，去重）
@@ -601,6 +620,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
       var inTime = new Date(today.getTime() - (i % 400) * 86400000);
       inTime.setHours(8 + (i % 10), (i * 7) % 60, (i * 13) % 60);
       var days = Math.round((exp.getTime() - today.getTime()) / 86400000);
+      var warnDays = defaultWarnDays(t[0]);
       rows.push({
         idx: i + 1,
         code: code,
@@ -617,7 +637,8 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
         supplier: t[3],
         inTime: fmtDT(inTime),
         days: days,
-        status: days < 0 ? 'expired' : 'normal',
+        warnDays: warnDays,
+        status: statusOf(days, warnDays),
         locationId: LOC_IDS[i % LOC_IDS.length]
       });
     }
@@ -627,11 +648,8 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
   var settings = {};
   DRUGS.forEach(function(d, i){
     var key = DRUG_PY[i] + '-' + d[0];
-    // 默认 60 天，头孢类 90 天，维生素 30 天
-    var days = 60;
-    if(d[0].indexOf('头孢') > -1 || d[0].indexOf('曲松') > -1) days = 90;
-    else if(d[0].indexOf('维生素') > -1) days = 30;
-    else if(d[0].indexOf('三唑仑') > -1 || d[0].indexOf('艾司唑仑') > -1) days = 90; // 精神类多提示
+    // 默认提示天数：头孢类 90 天，维生素 30 天，精神类 90 天，其余 60 天
+    var days = defaultWarnDays(d[0]);
     var stock = 200 + Math.floor(Math.random()*300);
     settings[key] = {
       code: '10' + pad(1000 + i*13, 6) + '01',
@@ -663,7 +681,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
   var setState = { kw:'', stock:'all', cat:'all', size:16, page:1 };
   var selected = {};  // 已勾选药品（key -> 1，跨页保留）
 
-  var STATUS_CLASS = { expired:'dot-red', normal:'dot-green' };
+  var STATUS_CLASS = { expired:'dot-red', soon:'dot-amber', normal:'dot-green' };
 
   function money(n){
     return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -920,7 +938,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
     toast('已更新 "' + s.name + '" 效期提示天数：' + v + ' 天');
     // 同步更新主列表 rows 里的匹配项（同一药品名）
     rows.forEach(function(r){
-      if(r.name === s.name) r.days = v; // 仅示意
+      if(r.name === s.name) applyWarnDays(r, v);
     });
   });
 
@@ -965,7 +983,7 @@ th.sticky-days,td.sticky-days{box-shadow:-1px 0 0 var(--table-line);}
     var keys = Object.keys(selected), n = keys.length;
     keys.forEach(function(k){
       if(settings[k]) settings[k].days = v;
-      rows.forEach(function(r){ if(r.name === (settings[k] || {}).name) r.days = v; });
+      rows.forEach(function(r){ if(r.name === (settings[k] || {}).name) applyWarnDays(r, v); });
     });
     selected = {};
     $('batchMask').classList.remove('show');

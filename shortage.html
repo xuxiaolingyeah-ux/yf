@@ -74,6 +74,9 @@
         </div>
 
         <div class="sel-card">
+          <!-- 范围页签：我的申请 / 待处理 / 全部记录 -->
+          <div id="scopeTabs" class="page-tabs"></div>
+
           <!-- 筛选 -->
           <div class="filter-bar">
             <div class="filter-item">
@@ -177,6 +180,7 @@
 <script src="mock.js"></script>
 <script src="selection-common.js"></script>
 <script src="shortage-common.js"></script>
+<script src="scope-tabs.js"></script>
 <script>
 (function () {
   var $ = SEL.$, esc = SEL.esc;
@@ -185,8 +189,24 @@
 
   var state = { category: "", urgency: "", reason: "", status: "", creator: "", from: "", to: "", page: 1, size: 10 };
 
+  /* 范围页签：我的申请 / 待处理 / 全部记录
+     - 我的申请：当前用户创建的登记
+     - 待处理：当前用户有待执行动作（编辑/提交/撤回/受理/解决）
+     - 全部记录：与当前用户相关的全部登记（由 SC.related 兜底） */
+  var tabs = ScopeTabs.create({
+    el: "#scopeTabs",
+    data: function () { return SC.load(); },
+    isVisible: function (b) { return SC.related(b, user); },
+    isMine: function (b) { return SC.isCreator(b, user); },
+    isPending: function (b) {
+      return SC.canEdit(b, user) || SC.canWithdraw(b, user) ||
+        SC.canAudit(b, user) || SC.canSolve(b, user);
+    },
+    onChange: function () { state.page = 1; renderTable(); }
+  });
+
   function filtered() {
-    return SC.load().filter(function (b) {
+    var rows = SC.load().filter(function (b) {
       if (!SC.related(b, user)) return false;
       if (state.category && b.category !== state.category) return false;
       if (state.urgency && b.urgency !== state.urgency) return false;
@@ -200,7 +220,10 @@
         if (state.to && day > state.to) return false;
       }
       return true;
-    }).sort(function (x, y) {
+    });
+    /* 叠加范围页签过滤（我的申请 / 待处理 / 全部记录） */
+    rows = tabs.apply(rows);
+    return rows.sort(function (x, y) {
       var a = x.submitTime || x.createdAt || "";
       var b = y.submitTime || y.createdAt || "";
       if (a === b) return 0;

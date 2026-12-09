@@ -307,6 +307,13 @@ select.pc-ipt{padding:0 4px}
   <div data-page-node-id="JaV0Q8bdbdJjFQyRordO7N" class="pc-dialog-ft"><button data-page-node-id="ggrFEBpRPFvVyZhFDPbzfX" class="pc-btn" data-close="viewDialog">关闭</button></div>
 </div>
 
+<!-- 操作历史弹窗 -->
+<div class="pc-dialog" id="historyDialog" style="width:960px">
+  <div class="pc-dialog-hd">操作历史<span class="x" data-close="historyDialog">×</span></div>
+  <div class="pc-dialog-bd" id="historyBody"></div>
+  <div class="pc-dialog-ft"><button class="pc-btn" data-close="historyDialog">关闭</button></div>
+</div>
+
 <!-- 处方笺预览弹窗 -->
 <div data-page-node-id="SCYnjyH2FDmBmfW34FOF1Y" class="pc-dialog wide" id="rxDialog">
   <div data-page-node-id="jqL8t3OGpqR7cqM1pLzn6D" class="pc-dialog-hd">处方笺预览<span data-page-node-id="AnJGVovTuSsgFGbGGI57vw" class="x" data-close="rxDialog">×</span></div>
@@ -428,13 +435,10 @@ function opHtml(rx){
          '<span class="pc-link" data-op="view" data-id="'+rx.id+'">查看</span>'+
          '<span class="pc-link" data-op="send" data-id="'+rx.id+'">发送</span>'+
          '<span class="pc-link pc-more-trigger" data-op="more" data-id="'+rx.id+'">更多 <span class="caret">▾</span></span>';
-  }else if(s==='待毒麻精审核'||s==='待合理用药审核'){
-    html='<span class="pc-link" data-op="preview" data-id="'+rx.id+'">预览</span>'+
-         '<span class="pc-link" data-op="view" data-id="'+rx.id+'">查看</span>'+
-         '<span class="pc-link" data-op="recall" data-id="'+rx.id+'">撤回</span>';
   }else{
     html='<span class="pc-link" data-op="preview" data-id="'+rx.id+'">预览</span>'+
-         '<span class="pc-link" data-op="view" data-id="'+rx.id+'">查看</span>';
+         '<span class="pc-link" data-op="view" data-id="'+rx.id+'">查看</span>'+
+         '<span class="pc-link" data-op="history" data-id="'+rx.id+'">操作历史</span>';
   }
   return html;
 }
@@ -527,7 +531,7 @@ function renderForm(){
   var d=draft,kind=draftKind,isTcm=kind==='tcm';
   var diagLabel=isTcm?'中医诊断':'西医诊断';
   var diagOpts=isTcm?['中风 / 气虚血瘀证','感冒 / 风寒束表证','消渴 / 气阴两虚证']:['J06.900 急性上呼吸道感染','J18.900 肺炎','E11.900 2型糖尿病'];
-  var addrText=d.external&&d.addr?('外送地址：'+d.addr.region+d.addr.detail+'（点击修改）'):'请填写外送地址（必填）';
+  var addrText=d.external&&d.addr&&d.addr.detail?('外送地址：'+d.addr.region+d.addr.detail+'（点击修改）'):'点击填写外送地址（选填）';
   var addrTitle=d.addr?(d.addr.name+' '+d.addr.phone+' '+d.addr.region+d.addr.detail):'';
   var flags='<label><input type="checkbox" id="fLong"'+(d.longRx?' checked':'')+'> 长处方</label>'+
     '<label><input type="checkbox" id="fExternal"'+(d.external?' checked':'')+'> 外配</label>'+
@@ -608,7 +612,6 @@ function bindForm(){
   $('fExternal').onchange=function(){
     draft.external=this.checked;
     $('addrLink').style.display=this.checked?'':'none';
-    if(this.checked&&!draft.addr)openAddr();
   };
     $('addrLink').onclick=function(){openAddr()};
   if(draftKind==='tcm'){
@@ -770,7 +773,6 @@ $('formSubmit').onclick=function(){
   draft.type=$('fType').value;draft.days=Number($('fDays').value)||3;draft.diag=$('fDiag').value;
   draft.longRx=$('fLong').checked;draft.external=$('fExternal').checked;
   draft.note=$('fNote')?$('fNote').value:'';
-  if(draft.external&&!draft.addr){toast('请填写外送地址');openAddr();return}
   if(!draft.items.length){toast('请至少添加一条明细');return}
   if(draft.days>3){toast('有效天数最长 3 天');return}
   if(draftKind==='tcm'){
@@ -797,8 +799,7 @@ $('formSubmit').onclick=function(){
 var moreMenu=$('moreMenu');
 function closeMore(){if(moreMenu)moreMenu.classList.remove('show')}
 function moreItemsOf(rx){
-  if(rx.status==='待推送')return [{op:'edit',t:'编辑'},{op:'abolish',t:'作废',danger:true}];
-  if(rx.status==='待毒麻精审核'||rx.status==='待合理用药审核')return [{op:'recall',t:'撤回'}];
+  if(rx.status==='待推送')return [{op:'edit',t:'编辑'},{op:'history',t:'操作历史'},{op:'abolish',t:'作废',danger:true}];
   if(rx.status==='待收费')return [{op:'print',t:'打印'}];
   return [];
 }
@@ -828,6 +829,7 @@ function doOp(op,id){
   if(op==='preview'){openRxPreview(rx,false)}
   else if(op==='view'){openView(rx)}
   else if(op==='send'){openRxPreview(rx,true)}
+  else if(op==='history'){openHistory(rx)}
   else if(op==='edit'){openForm(rx.kind,rx)}
   else if(op==='print'){previewSendId=null;$('rxSendConfirm').style.display='none';$('rxPaper').innerHTML=buildRxSheet(rx);openDlg('rxDialog')}
   else if(op==='recall'){rx.status='待推送';save();renderList();toast('已撤回至待推送')}
@@ -924,6 +926,41 @@ function openView(rx){
 
   $('viewBody').innerHTML=head+base+items+addrSec;
   openDlg('viewDialog');
+}
+
+/* ---------- 操作历史 ---------- */
+function historyOf(rx){
+  function stamp(addMin){
+    var b=(rx.created||'2026-12-09 09:09:09').replace('T',' ');
+    var d=new Date(b.replace(/-/g,'/'));
+    if(isNaN(d.getTime())) d=new Date();
+    d.setMinutes(d.getMinutes()+addMin);
+    var p=function(n){return ('0'+n).slice(-2)};
+    return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
+  var dept=state.dept||'心内科', doctor=state.doctor||'张克';
+  var list=[{t:stamp(0),d:dept,u:doctor,n:'提交',o:'提交',note:'--'}];
+  var s=rx.status;
+  if(s==='待毒麻精审核'||s==='待合理用药审核'||s==='待收费'||s==='收费成功'){
+    list.push({t:stamp(20),d:dept,u:'王鑫',n:'特殊处方医师审核',o:'同意',note:'--'});
+  }
+  if(s==='待合理用药审核'){
+    // 对齐示例：药师审核拒绝并附备注
+    list.push({t:stamp(30),d:'药房',u:'刘欢',n:'特殊处方药师审核',o:'拒绝',note:'患者年龄太大，无法使用此药品'});
+  }else if(s==='待收费'||s==='收费成功'){
+    list.push({t:stamp(40),d:'药房',u:'刘欢',n:'特殊处方药师审核',o:'同意',note:'--'});
+  }
+  if(s==='收费成功') list.push({t:stamp(60),d:'收费处',u:'陈静',n:'收费',o:'收费成功',note:'--'});
+  if(s==='作废') list.push({t:stamp(30),d:dept,u:doctor,n:'作废',o:'作废',note:'医生主动作废'});
+  return list;
+}
+function openHistory(rx){
+  var rows=historyOf(rx).map(function(h){
+    return '<tr><td>'+esc(h.t)+'</td><td>'+esc(h.n)+'</td><td>'+esc(h.d)+'</td><td>'+esc(h.u)+'</td><td>'+esc(h.o)+'</td><td>'+esc(h.note)+'</td></tr>';
+  }).join('');
+  $('historyBody').innerHTML=
+    '<table class="pc-table"><thead><tr><th>操作时间</th><th>节点</th><th>操作科室</th><th>操作人员</th><th>操作</th><th>备注</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  openDlg('historyDialog');
 }
 
 /* ---------- 处方笺 ---------- */

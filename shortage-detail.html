@@ -12,6 +12,9 @@
 .sc-st-draft { color: var(--text-tertiary); }
 .approve-row.is-textarea { align-items: flex-start; }
 .approve-row.is-textarea > .tr-audit-label { margin-top: 8px; }
+/* 登记信息区块内的「药品信息」子标题 */
+.block-head.sub { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.block-head.sub .block-title { font-size: 13px; }
 </style>
 </head>
 <body>
@@ -69,7 +72,6 @@
         <div class="sel-card" id="detailCard">
           <div class="page-tabs" id="jumpTabs">
             <span class="page-tab active" data-jump="info">登记信息</span>
-            <span class="page-tab" data-jump="drug">药品信息</span>
             <span class="page-tab" data-jump="records">处理记录</span>
           </div>
 
@@ -78,10 +80,7 @@
               <section class="block" id="secInfo">
                 <div class="block-head"><h2 class="block-title">登记信息</h2></div>
                 <div class="form-grid-4" id="infoGrid"></div>
-              </section>
-
-              <section class="block" id="secDrug">
-                <div class="block-head"><h2 class="block-title">药品信息</h2></div>
+                <div class="block-head sub"><h2 class="block-title">药品信息</h2></div>
                 <div class="form-grid-4" id="drugGrid"></div>
               </section>
 
@@ -319,7 +318,6 @@
 
     var secs = [
       { key: "info", el: $("secInfo") },
-      { key: "drug", el: $("secDrug") },
       { key: "records", el: $("secRecords") }
     ];
 

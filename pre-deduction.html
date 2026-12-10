@@ -26,14 +26,6 @@
   gap: 16px;
 }
 .pd-head .page-title { font-size: 16px; font-weight: 500; flex: none; }
-.pd-acts { display: flex; gap: 8px; flex: none; }
-.pd-acts .btn:disabled,
-.pd-acts .btn:disabled:hover {
-  background: var(--bg-disabled);
-  border-color: var(--border);
-  color: var(--text-placeholder);
-  cursor: not-allowed;
-}
 
 /* 筛选栏 */
 .pd-filter {
@@ -95,17 +87,6 @@
 }
 .pd-table tbody tr:nth-child(even) td { background: var(--table-even); }
 .pd-table tbody tr:hover td { background: var(--table-hover); }
-/* 固定列：勾选(左0)、操作(右) */
-.pd-table .col-check { position: sticky; left: 0; z-index: 3; }
-.pd-table .col-acts { position: sticky; right: 0; z-index: 3; box-shadow: -2px 0 4px rgba(0,0,0,.04); }
-.pd-table th.col-check, .pd-table th.col-acts { background: var(--table-head); z-index: 4; }
-.pd-table td.col-check, .pd-table td.col-acts { background: var(--bg-white); }
-.pd-table tbody tr:nth-child(even) td.col-check,
-.pd-table tbody tr:nth-child(even) td.col-acts { background: var(--table-even); }
-.pd-table tbody tr:hover td.col-check,
-.pd-table tbody tr:hover td.col-acts { background: var(--table-hover); }
-.pd-table th.col-check, .pd-table td.col-check { padding-left: 16px; }
-.pd-table th.col-acts, .pd-table td.col-acts { padding-right: 16px; }
 
 .pd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .pd-table .name-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
@@ -191,9 +172,6 @@
 .pd-pager .jump-input { width: 46px; height: 28px; padding: 0 4px; text-align: center; font-size: 12px; }
 
 .pd-empty { padding: 80px 0; text-align: center; color: var(--text-placeholder); font-size: 13px; }
-
-/* 确认弹窗 */
-.pd-del-modal .modal { width: 420px; }
 </style>
 </head>
 <body>
@@ -249,9 +227,6 @@
                 <div class="pd-multi-menu" id="multiLocMenu"></div>
               </div>
             </div>
-          </div>
-          <div class="pd-acts">
-            <button class="btn btn-danger-text" id="btnBatchDelete" disabled>解除预减</button>
           </div>
         </div>
 
@@ -321,7 +296,6 @@
           <table class="pd-table">
             <thead>
               <tr>
-                <th class="col-check" style="width:48px"><input type="checkbox" id="checkAll" title="全选本页"></th>
                 <th style="width:150px">预减时间</th>
                 <th style="width:140px">处方单号</th>
                 <th style="width:100px">患者姓名</th>
@@ -340,7 +314,6 @@
                 <th style="width:110px">有效期</th>
                 <th style="width:90px" class="num">最小换算系数</th>
                 <th style="width:80px">拆零标记</th>
-                <th class="col-acts" style="width:80px">操作</th>
               </tr>
             </thead>
             <tbody id="listBody"></tbody>
@@ -367,25 +340,6 @@
       </div>
     </div>
   </main>
-</div>
-
-<!-- ========== 弹窗：批量删除确认 ========== -->
-<div class="modal-mask pd-del-modal" id="delMask">
-  <div class="modal">
-    <div class="modal-head">
-      <div class="modal-title">解除预减确认</div>
-      <button class="drawer-close" id="delClose" title="关闭">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="modal-text" id="delText">确定要解除选中的 <b id="delCount">0</b> 条预减明细吗？解除后记录不保留，无法恢复。</div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" id="delCancel">取消</button>
-      <button class="btn btn-danger-text btn-primary" id="delConfirm" style="background:var(--danger);border-color:var(--danger);color:#fff">解除预减</button>
-    </div>
-  </div>
 </div>
 
 <!-- toast -->
@@ -448,8 +402,7 @@
 
   var ST = {
     page: 1, pageSize: 20,
-    filtered: DEDUCTIONS.slice(),
-    listSel: new Set()   // 选中的预减明细 id
+    filtered: DEDUCTIONS.slice()
   };
 
   /* ===== 初始化库位多选 ===== */
@@ -508,13 +461,10 @@
     var rows = ST.filtered.slice(start, start+ST.pageSize);
     var tbody = $("#listBody");
     if(rows.length === 0){
-      tbody.innerHTML = '<tr><td colspan="20" style="text-align:center"><div class="pd-empty">暂无数据</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="18" style="text-align:center"><div class="pd-empty">暂无数据</div></td></tr>';
     } else {
-      tbody.innerHTML = rows.map(function(r,i){
-        var idx = start+i;
-        var checked = ST.listSel.has(r.id);
+      tbody.innerHTML = rows.map(function(r){
         return '<tr>'+
-          '<td class="col-check"><input type="checkbox" class="row-check" data-id="'+r.id+'"'+(checked?" checked":"")+'></td>'+
           '<td>'+esc(r.preTime)+'</td>'+
           '<td>'+esc(r.prescNo)+'</td>'+
           '<td>'+esc(r.patientName)+'</td>'+
@@ -533,26 +483,11 @@
           '<td>'+esc(r.expDate)+'</td>'+
           '<td class="num">'+r.minFactor+'</td>'+
           '<td>'+esc(r.split)+'</td>'+
-          '<td class="col-acts"><button class="link-btn" data-act="del" data-id="'+r.id+'" style="color:var(--danger)">解除预减</button></td>'+
         '</tr>';
       }).join("");
     }
     $("#totalNum").textContent = ST.filtered.length;
-    syncCheckAll();
     renderPager();
-    updateBatchDeleteBtn();
-  }
-
-  function syncCheckAll(){
-    var boxes = $$("#listBody .row-check");
-    var checkedCount = boxes.filter(function(cb){return cb.checked;}).length;
-    var head = $("#checkAll");
-    head.checked = boxes.length > 0 && checkedCount === boxes.length;
-    head.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
-  }
-
-  function updateBatchDeleteBtn(){
-    $("#btnBatchDelete").disabled = ST.listSel.size === 0;
   }
 
   function renderPager(){
@@ -617,32 +552,6 @@
     renderTable();
   }
 
-  /* ===== 解除预减确认弹窗 ===== */
-  function openDelConfirm(ids, count){
-    $("#delCount").textContent = count;
-    $("#delMask").classList.add("show");
-    $("#delConfirm").dataset.ids = JSON.stringify(ids);
-  }
-  function closeDelConfirm(){
-    $("#delMask").classList.remove("show");
-  }
-  function confirmDelete(){
-    var raw = $("#delConfirm").dataset.ids;
-    var ids = JSON.parse(raw || "[]");
-    if(ids.length === 0){ closeDelConfirm(); return; }
-    // 从源数据中移除
-    for(var i = DEDUCTIONS.length - 1; i >= 0; i--){
-      if(ids.indexOf(DEDUCTIONS[i].id) >= 0){
-        DEDUCTIONS.splice(i, 1);
-      }
-    }
-    // 从选中集合中移除
-    ids.forEach(function(id){ ST.listSel.delete(id); });
-    closeDelConfirm();
-    toast("已解除 " + ids.length + " 条预减明细");
-    doFilter();
-  }
-
   /* ===== 绑定事件 ===== */
   function bindEvents(){
     // 筛选
@@ -653,48 +562,6 @@
       bar.classList.toggle("collapsed");
       $("#btnToggle").textContent = bar.classList.contains("collapsed") ? "展开 ▾" : "收起 ▴";
     });
-
-    // 表格 checkbox 交互
-    $("#checkAll").addEventListener("change", function(){
-      var start = (ST.page-1)*ST.pageSize;
-      var rows = ST.filtered.slice(start, start+ST.pageSize);
-      if(this.checked){
-        rows.forEach(function(r){ ST.listSel.add(r.id); });
-      } else {
-        rows.forEach(function(r){ ST.listSel.delete(r.id); });
-      }
-      renderTable();
-    });
-    $("#listBody").addEventListener("change", function(e){
-      var cb = e.target.closest(".row-check");
-      if(!cb) return;
-      var id = cb.dataset.id;
-      if(cb.checked) ST.listSel.add(id); else ST.listSel.delete(id);
-      syncCheckAll();
-      updateBatchDeleteBtn();
-    });
-
-    // 批量解除预减按钮
-    $("#btnBatchDelete").addEventListener("click", function(){
-      if(ST.listSel.size === 0) return;
-      openDelConfirm(Array.from(ST.listSel), ST.listSel.size);
-    });
-
-    // 单行解除预减
-    $("#listBody").addEventListener("click", function(e){
-      var btn = e.target.closest(".link-btn[data-act=del]");
-      if(!btn) return;
-      var id = btn.dataset.id;
-      openDelConfirm([id], 1);
-    });
-
-    // 确认弹窗
-    $("#delClose").addEventListener("click", closeDelConfirm);
-    $("#delCancel").addEventListener("click", closeDelConfirm);
-    $("#delMask").addEventListener("click", function(e){
-      if(e.target === this) closeDelConfirm();
-    });
-    $("#delConfirm").addEventListener("click", confirmDelete);
 
     // 分页
     $("#pageSize").addEventListener("change", function(){
@@ -722,11 +589,8 @@
       }
     });
 
-    // Esc 关闭弹窗
+    // 筛选栏内回车即查询
     document.addEventListener("keydown", function(e){
-      if(e.key === "Escape"){
-        if($("#delMask").classList.contains("show")) closeDelConfirm();
-      }
       if(e.key === "Enter" && document.activeElement && document.activeElement.closest(".pd-filter")){
         doFilter();
       }

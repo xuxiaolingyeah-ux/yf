@@ -136,7 +136,7 @@
 .pq-ltable .c-dept { width: 104px; }
 .pq-ltable .c-org { width: 170px; }
 .pq-ltable .c-status { width: 88px; }
-.pq-ltable .c-act { width: 60px; text-align: center; }
+.pq-ltable .c-act { width: 132px; text-align: center; }
 .pq-view {
   border: none; background: none; padding: 0;
   font-size: 12px; color: var(--primary);
@@ -306,6 +306,23 @@
 .pq-dtable .c-dunit { width: 66px; }
 .pq-dtable .c-dconv { width: 90px; }
 .pq-d-empty td { text-align: center; color: var(--text-placeholder); padding: 40px 0; }
+
+/* ===== 操作历史弹窗（与门诊处方开具一致） ===== */
+.pc-mask { position: fixed; inset: 0; background: rgba(0,0,0,.38); z-index: 50; display: none; }
+.pc-mask.show { display: block; }
+.pc-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.98); background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-2); z-index: 70; width: 960px; max-width: 92vw; max-height: 86vh; display: none; flex-direction: column; }
+.pc-dialog.show { display: flex; transform: translate(-50%,-50%) scale(1); }
+.pc-dialog-hd { height: 46px; flex: none; padding: 0 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; font-size: 14px; font-weight: 500; }
+.pc-dialog-hd .x { margin-left: auto; cursor: pointer; color: var(--text-tertiary); font-size: 18px; }
+.pc-dialog-bd { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; }
+.pc-dialog-ft { flex: none; height: 52px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 16px; background: #fafbfc; }
+.pc-btn { height: 30px; padding: 0 12px; border: 1px solid var(--border-btn); border-radius: var(--radius); background: #fff; color: var(--text-primary); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.pc-btn:hover { background: var(--primary-lighter); border-color: var(--border-light); }
+.pc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pc-table th { background: var(--table-head); color: var(--text-secondary); font-weight: 500; text-align: left; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.pc-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.pc-table tr:hover td { background: var(--table-hover); }
+.pq-view + .pq-view { margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -510,6 +527,14 @@
   </section>
 </div>
 
+<!-- ========== 操作历史弹窗 ========== -->
+<div class="pc-mask" id="pqMask"></div>
+<div class="pc-dialog" id="pqHistoryDialog" style="width:960px">
+  <div class="pc-dialog-hd">操作历史<span class="x" id="pqHistoryClose">×</span></div>
+  <div class="pc-dialog-bd" id="pqHistoryBody"></div>
+  <div class="pc-dialog-ft"><button class="pc-btn" id="pqHistoryCloseBtn" type="button">关闭</button></div>
+</div>
+
 <script src="mock.js"></script>
 <script>
 (function(){
@@ -632,7 +657,7 @@
           + '<td title="' + esc(p.dept) + '">' + esc(p.dept) + '</td>'
           + '<td title="' + esc(p.org) + '">' + esc(p.org) + '</td>'
           + '<td>' + statusTag(p.rxStatus) + '</td>'
-          + '<td class="c-act"><button class="pq-view" type="button">查看</button></td>'
+          + '<td class="c-act"><button class="pq-view" type="button">查看</button><button class="pq-view pq-history" type="button">操作历史</button></td>'
           + '</tr>';
       }).join("");
     }
@@ -767,6 +792,63 @@
     return String(it.single) + unit;
   }
 
+  /* ---------------- 操作历史 ---------------- */
+  function stamp(t){
+    if (!t) return "—";
+    var s = String(t).replace(/-/g, "");
+    return s; // 2026-10-28 14:46:53 -> 20261028 14:46:53
+  }
+  function person(v, fallback){
+    if (v === null || v === undefined || v === "" || v === "—") return fallback;
+    return v;
+  }
+  /* 与门诊处方开具一致的节点风格：提交 -> 医师审核 -> 药师审核 -> 收费 -> 调配 -> 发药/退药 */
+  function historyOf(p){
+    if (!p) return [];
+    var dept = p.dept || "开方科室";
+    var list = [
+      { t: stamp(p.rxTime), n: "提交", d: dept, u: person(p.doctor, "医师"), o: "提交", note: "--" }
+    ];
+    // 医师审核
+    if (p.auditTime || p.auditBy){
+      list.push({ t: stamp(p.auditTime), n: "特殊处方医师审核", d: dept, u: person(p.auditBy, "王鑫"), o: "同意", note: "--" });
+    }
+    // 药师审核
+    if (p.dispensingTime || p.dispensingBy){
+      list.push({ t: stamp(p.dispensingTime), n: "特殊处方药师审核", d: p.pharmacy || "药房", u: person(p.dispensingBy, "刘欢"), o: "同意", note: "--" });
+    }
+    // 收费
+    if (p.chargeTime){
+      list.push({ t: stamp(p.chargeTime), n: "收费", d: "收费处", u: "收费员", o: "收费成功", note: "--" });
+    }
+    var st = p.rxStatus || "";
+    // 调配 / 发药
+    if (p.dispenseTime || st === "已发药"){
+      list.push({ t: stamp(p.dispenseTime || p.dispensingTime), n: "调配发药", d: p.pharmacy || "药房", u: person(p.dispenser, "刘欢"), o: "发药成功", note: "--" });
+    }
+    // 退药
+    if (st.indexOf("已退药") >= 0){
+      list.push({ t: stamp(p.dispenseTime || p.chargeTime), n: "退药", d: p.pharmacy || "药房", u: person(p.dispenser, "刘欢"), o: "退药成功", note: "患者退药" });
+    }
+    return list;
+  }
+  function openHistory(id){
+    var p = null;
+    for (var i = 0; i < ST.data.length; i++) if (ST.data[i].id === id) p = ST.data[i];
+    if (!p) return;
+    var rows = historyOf(p).map(function(h){
+      return '<tr><td>' + raw(h.t) + '</td><td>' + raw(h.n) + '</td><td>' + raw(h.d) + '</td><td>' + raw(h.u) + '</td><td>' + raw(h.o) + '</td><td>' + raw(h.note) + '</td></tr>';
+    }).join("");
+    $("pqHistoryBody").innerHTML =
+      '<table class="pc-table"><thead><tr><th>操作时间</th><th>节点</th><th>操作科室</th><th>操作人员</th><th>操作</th><th>备注</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    $("pqMask").classList.add("show");
+    $("pqHistoryDialog").classList.add("show");
+  }
+  function closeHistory(){
+    $("pqMask").classList.remove("show");
+    $("pqHistoryDialog").classList.remove("show");
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   var MS_IDS = ["pqCategoryTags", "pqStatusTags"];
 
@@ -808,13 +890,23 @@
     $("pqQuery").addEventListener("click", doQuery);
     $("pqReset").addEventListener("click", doReset);
 
-    // 列表点击：整行或"查看"按钮均可打开/切换抽屉
+    // 列表点击：整行/"查看"打开抽屉；"操作历史"打开历史弹窗
     $("pqListBody").addEventListener("click", function(e){
       var tr = e.target.closest("tr");
       if (!tr) return;
       var id = tr.getAttribute("data-id");
+      if (e.target.closest(".pq-history")){
+        e.stopPropagation();
+        openHistory(id);
+        return;
+      }
       if (id) openDrawer(id);
     });
+
+    // 操作历史弹窗：关闭
+    $("pqHistoryClose").addEventListener("click", closeHistory);
+    $("pqHistoryCloseBtn").addEventListener("click", closeHistory);
+    $("pqMask").addEventListener("click", closeHistory);
 
     // 抽屉关闭：× 按钮
     $("pqDrawerClose").addEventListener("click", closeDrawer);
@@ -827,9 +919,11 @@
       closeDrawer();
     });
 
-    // ESC 关闭抽屉
+    // ESC 关闭历史弹窗 / 抽屉
     document.addEventListener("keydown", function(e){
-      if (e.key === "Escape" && drawerOpen()) closeDrawer();
+      if (e.key !== "Escape") return;
+      if ($("pqHistoryDialog").classList.contains("show")) closeHistory();
+      else if (drawerOpen()) closeDrawer();
     });
 
     // 分页

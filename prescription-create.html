@@ -173,11 +173,15 @@ select.pc-ipt{padding:0 4px}
 .rx-rp{border-top:1px solid #ddd;border-bottom:1px solid #ddd;padding:8px 0;min-height:100px;line-height:1.9}
 .rx-rp .rp{font-size:16px;font-weight:500}
 .rx-rp .line{display:flex;justify-content:space-between;padding-left:16px}
+.rx-rp.herbs .line{display:inline-flex;gap:4px;padding-left:0;margin-right:14px;white-space:nowrap}
 .rx-rp .sig{padding-left:28px;color:#555}
+.rx-rp.herbs .sig{margin-top:4px}
 .rx-blank{text-align:center;letter-spacing:10px;color:#888;padding:10px 0 12px;border-bottom:1px solid #ddd}
+.rx-remark{margin-top:8px;line-height:2}
 .rx-sign{margin-top:10px;line-height:2}
 .rx-sign .row{display:flex;justify-content:space-between}
 .rx-sign .amt{font-weight:500}
+.rx-tip{margin-top:10px;padding-top:8px;border-top:1px dashed #ddd;font-size:12px;color:#555;line-height:1.6}
 .pc-toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:8px 16px;border-radius:4px;z-index:100;font-size:12px;display:none}
 .pc-toast.show{display:block}
 @media print{
@@ -969,6 +973,7 @@ function buildRxSheet(rx){
   var cls=rx.type==='02'?'emergency':(rx.type==='03'?'pediatric':(narc?'narc':''));
   var kind=narc?'麻、精一':(rx.type==='02'?'急诊':(rx.type==='03'?'儿科':'普通'));
   var p=state.patient;
+  var rpCls=rx.kind==='tcm'?'rx-rp herbs':'rx-rp';
   var lines='';
   if(rx.kind==='west'){
     lines=rx.items.map(function(it){
@@ -988,11 +993,12 @@ function buildRxSheet(rx){
       '<div class="it">门诊号：<span>'+esc(p.mzh)+'</span></div><div class="it">处方号：<span>'+rx.id+'</span></div>'+
     '</div>'+
     '<div class="rx-diag">临床诊断：<span class="box">'+esc(rx.diag)+'</span></div>'+
-    '<div class="rx-rp"><div class="rp">Rp.</div>'+lines+'</div>'+
+    '<div class="'+rpCls+'"><div class="rp">Rp.</div>'+lines+'</div>'+
     '<div class="rx-blank">以　下　空　白</div>'+
-    '<div class="rx-sign"><div class="row"><span>医师：孙磊</span><span>医师(签名)：____________</span></div>'+
-    '<div class="row"><span>药师(审核、校对、发药)：____________</span><span>药师/士(调配)：____________</span></div>'+
-    '<div class="row amt"><span>金额：'+money(rx.fee)+'</span></div></div></div>';
+    '<div class="rx-remark">备注：</div>'+
+    '<div class="rx-sign"><div class="row"><span>医师：孙磊</span><span>审核：____________</span></div>'+
+    '<div class="row amt"><span>金额：'+money(rx.fee)+'</span></div></div>'+
+    '<div class="rx-tip">特别提示：为保障患者用药安全，除药品质量原因外，药品一经发出，不得退换！</div></div>';
 }
 function openRxPreview(rx,fromSend){
   previewSendId=fromSend?rx.id:null;

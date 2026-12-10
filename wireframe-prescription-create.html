@@ -114,9 +114,11 @@ tr:last-child td{border-bottom:none}
 .rx-rp .line{display:flex;justify-content:space-between;padding-left:18px}
 .rx-rp .sig{padding-left:26px;color:var(--text2)}
 .rx-blank{text-align:center;letter-spacing:10px;color:var(--text3);font-size:13px;padding:12px 0 16px;border-bottom:1px solid #e5e6eb}
+.rx-remark{margin-top:8px;line-height:2;font-size:12.5px;color:var(--text2)}
 .rx-sign{margin-top:10px;font-size:12.5px;color:var(--text2)}
 .rx-sign .row{display:flex;justify-content:space-between;padding:3px 0}
 .rx-sign .amt{margin-top:6px;color:var(--text);font-weight:500}
+.rx-tip{margin-top:10px;padding-top:8px;border-top:1px dashed #e5e6eb;font-size:12px;color:var(--text2);line-height:1.6}
 .rx-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
 </style>
 </head>
@@ -471,11 +473,12 @@ tr:last-child td{border-bottom:none}
         <div class="sig">Sig: 1 粒　口服　每日两次</div>
       </div>
       <div class="rx-blank">以　下　空　白</div>
+      <div class="rx-remark">备注：</div>
       <div class="rx-sign">
-        <div class="row"><span>医师：孙磊</span><span>医师(签名)：____________</span></div>
-        <div class="row"><span>药师(审核、校对、发药)：____________</span><span>药师/士(调配)：____________</span></div>
+        <div class="row"><span>医师：孙磊</span><span>审核：____________</span></div>
         <div class="row amt"><span>金额：¥41.90</span></div>
       </div>
+      <div class="rx-tip">特别提示：为保障患者用药安全，除药品质量原因外，药品一经发出，不得退换！</div>
     </div>
     <div class="rx-actions">
       <span class="btn primary">确认发送（仅待推送时显示）</span>

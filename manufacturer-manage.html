@@ -4,6 +4,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>药企管理 · 中心药房</title>
 <link rel="stylesheet" href="styles.css">
+<style>
+/* ---------- 导入弹窗（参照药品期初管理） ---------- */
+.imp-tip { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 14px; }
+.imp-tip .link-btn { font-size: 13px; }
+.imp-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  height: 180px; background: #F7FBFF; border: 1px dashed #A9C7FF; border-radius: 8px;
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.imp-drop:hover, .imp-drop.is-over { border-color: var(--primary); background: #F0F7FF; }
+.imp-drop .imp-ic { color: var(--primary); display: flex; }
+.imp-drop-title { font-size: 14px; color: var(--text-secondary); }
+.imp-drop-sub { font-size: 12px; color: var(--text-tertiary); }
+.imp-drop.is-file { gap: 8px; }
+.imp-file-name { font-size: 14px; font-weight: 500; color: var(--text-primary); max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-file-size { font-size: 12px; color: var(--text-tertiary); }
+.imp-notes { margin-top: 14px; background: #FAFAFA; border-radius: 8px; padding: 12px 14px; font-size: 12px; color: var(--text-secondary); line-height: 1.9; }
+.imp-notes-title { font-size: 13px; color: var(--text-primary); margin-bottom: 2px; }
+.imp2-result { padding: 34px 20px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.imp2-result-title { font-size: 18px; font-weight: 500; color: var(--text-primary); margin-top: 18px; }
+.imp2-result-sub { font-size: 13px; color: var(--text-tertiary); margin-top: 8px; }
+.imp2-result .btn { margin-top: 18px; }
+</style>
 </head>
 <body>
 
@@ -48,6 +71,7 @@
         <h1 class="page-title">药企管理</h1>
         <div class="page-acts">
           <button class="btn" id="btnBlack">黑名单管理</button>
+          <button class="btn" id="btnImport">导入</button>
           <button class="btn btn-primary" id="btnAdd">新增企业</button>
         </div>
       </div>
@@ -158,6 +182,9 @@
 
 <!-- ========== 通用弹窗 ========== -->
 <div class="modal-mask" id="modalMask"></div>
+
+<!-- ========== 导入弹窗 ========== -->
+<div class="modal-mask" id="importMask"></div>
 
 <!-- ========== Toast ========== -->
 <div class="toast" id="toast">
@@ -741,6 +768,257 @@
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
   }
 
+  /* ============================================================
+     导入药企（参照药品期初管理）
+     ============================================================ */
+  var IMP_COLS = ["企业编码", "企业名称", "企业简称", "企业类型", "企业分类", "企业类别", "所属地区", "授权人姓名", "授权人手机号", "启用状态"];
+  var VTYPE = ["供应商", "生产企业", "生产企业+供应商"];
+  var VCATE = ["物资", "药品", "药品+物资"];
+  var impFile = null;
+  var ICON_UP = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/><path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/></svg>';
+  var ICON_FILE = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>';
+  var ICON_DL = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/></svg>';
+  var ICON_OK = '<svg viewBox="0 0 48 48" width="64" height="64"><circle cx="24" cy="24" r="24" fill="#52C41A"/><path d="M14 24.5l6.5 6.5L34 17.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_INFO = '<svg viewBox="0 0 48 48" width="64" height="64"><circle cx="24" cy="24" r="24" fill="#F08300"/><circle cx="24" cy="14.5" r="2.6" fill="#fff"/><rect x="21.6" y="21" width="4.8" height="14" rx="2.4" fill="#fff"/></svg>';
+
+  function impCsvEscape(v) {
+    v = String(v === undefined || v === null ? "" : v);
+    if (/[",\r\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+  function impDownloadCsv(filename, rows) {
+    var text = "\uFEFF" + rows.map(function (r) { return r.map(impCsvEscape).join(","); }).join("\r\n");
+    var blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function impParseCsv(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var rows = [], row = [], field = "", inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (inQ) {
+        if (ch === '"') {
+          if (text.charAt(i + 1) === '"') { field += '"'; i++; }
+          else inQ = false;
+        } else field += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === ",") { row.push(field); field = ""; }
+        else if (ch === "\r") { /* skip */ }
+        else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+        else field += ch;
+      }
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(function (r) { return r.length && r.some(function (c) { return String(c).trim() !== ""; }); });
+  }
+  function impFmtSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function closeImport() {
+    $("importMask").classList.remove("show");
+    $("importMask").innerHTML = "";
+  }
+  function openImport() {
+    impFile = null;
+    $("importMask").innerHTML =
+      '<div class="modal" style="width:660px">' +
+        '<div class="modal-head">' +
+          '<span class="modal-title">导入药企</span>' +
+          '<button class="drawer-close" data-close="1">' +
+            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="modal-body">' +
+          '<div class="imp-tip">请先 <button class="link-btn" id="btnTplMF">下载导入模板</button>，按照模板格式填写数据后上传。</div>' +
+          '<div class="imp-drop" id="impDropMF">' +
+            '<span class="imp-ic">' + ICON_UP + '</span>' +
+            '<div class="imp-drop-title">点击或拖拽文件到此处上传</div>' +
+            '<div class="imp-drop-sub">仅支持 xlsx、csv 文件</div>' +
+          '</div>' +
+          '<input type="file" id="impFileMF" accept=".csv,.xlsx" style="display:none">' +
+          '<div class="imp-notes">' +
+            '<div class="imp-notes-title">上传须知：</div>' +
+            '<div>1. 仅支持上传小于 5MB 的 xlsx、csv 文件，行数不超过 3000 行，列数不超过 200 列；</div>' +
+            '<div>2. 企业名称、企业类型、企业分类为必填项；企业编码留空时系统将自动生成；</div>' +
+            '<div>3. 请确保每条数据的信息准确无误，错误的数据将无法被导入。</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button class="btn" data-close="1">取消</button>' +
+          '<button class="btn btn-primary" id="btnDoImportMF" disabled>开始导入</button>' +
+        '</div>' +
+      '</div>';
+    $("importMask").classList.add("show");
+
+    $("btnTplMF").addEventListener("click", downloadFirmTemplate);
+    $("btnDoImportMF").addEventListener("click", doFirmImport);
+    $("impDropMF").addEventListener("click", function () { $("impFileMF").click(); });
+    $("impFileMF").addEventListener("change", function () {
+      setImportFileMF(this.files && this.files[0] ? this.files[0] : null);
+    });
+
+    var drop = $("impDropMF");
+    ["dragenter", "dragover"].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); drop.classList.add("is-over"); });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); drop.classList.remove("is-over"); });
+    });
+    drop.addEventListener("drop", function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) setImportFileMF(f);
+    });
+  }
+
+  function setImportFileMF(f) {
+    impFile = f || null;
+    var drop = $("impDropMF");
+    if (!drop) return;
+    if (!f) {
+      drop.classList.remove("is-file");
+      drop.innerHTML = '<span class="imp-ic">' + ICON_UP + '</span>' +
+        '<div class="imp-drop-title">点击或拖拽文件到此处上传</div>' +
+        '<div class="imp-drop-sub">仅支持 xlsx、csv 文件</div>';
+    } else {
+      drop.classList.add("is-file");
+      drop.innerHTML = '<span class="imp-ic">' + ICON_FILE + '</span>' +
+        '<div class="imp-file-name" title="' + esc(f.name) + '">' + esc(f.name) + '</div>' +
+        '<div class="imp-file-size">' + impFmtSize(f.size || 0) + '</div>';
+    }
+    var btn = $("btnDoImportMF");
+    if (btn) btn.disabled = !f;
+  }
+
+  function downloadFirmTemplate() {
+    var demo = ["Q24601", "江苏康缘医药有限公司", "康缘医药", "生产企业", "药品", "股份制企业", "江苏省", "王磊", "13900001234", "启用"];
+    impDownloadCsv("药企导入模板.csv", [IMP_COLS, demo]);
+    toast("模板已下载");
+  }
+
+  function doFirmImport() {
+    if (!impFile) return;
+    if (/\.xlsx$/i.test(impFile.name)) {
+      toast("原型暂只解析 CSV，请在 Excel 中另存为 CSV 后上传");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var rows = impParseCsv(String(reader.result));
+      if (!rows.length) { showFirmImportResult(0, 0, []); return; }
+      var header = rows[0].map(function (c) { return String(c).trim(); });
+      var colIdx = {};
+      IMP_COLS.forEach(function (name) { colIdx[name] = header.indexOf(name); });
+
+      var okRows = [], failRows = [];
+      var maxCode = 0;
+      DATA.forEach(function (v) {
+        var m = /Q(\d+)/.exec(v.code || "");
+        if (m) maxCode = Math.max(maxCode, parseInt(m[1], 10));
+      });
+      var usedCode = {};
+      DATA.forEach(function (v) { usedCode[v.code] = 1; });
+
+      rows.slice(1).forEach(function (cells, ri) {
+        var rowNo = ri + 2;
+        function cell(name) {
+          var i = colIdx[name];
+          return i >= 0 && i < cells.length ? String(cells[i]).trim() : "";
+        }
+        var name = cell("企业名称");
+        var type = cell("企业类型");
+        var category = cell("企业分类");
+        var code = cell("企业编码");
+        var reason = "";
+        if (!name) reason = "企业名称为空";
+        else if (!type) reason = "企业类型为空";
+        else if (VTYPE.indexOf(type) < 0) reason = "企业类型无效";
+        else if (!category) reason = "企业分类为空";
+        else if (VCATE.indexOf(category) < 0) reason = "企业分类无效";
+        else if (code && usedCode[code]) reason = "企业编码重复";
+        if (!reason && !code) {
+          maxCode += 1;
+          code = "Q" + maxCode;
+        }
+        if (!reason) {
+          usedCode[code] = 1;
+          var m = /Q(\d+)/.exec(code);
+          if (m) maxCode = Math.max(maxCode, parseInt(m[1], 10));
+          var v = makeVendor({
+            code: code,
+            name: name,
+            shortName: cell("企业简称"),
+            type: type,
+            category: category,
+            classType: cell("企业类别"),
+            province: cell("所属地区"),
+            authName: cell("授权人姓名"),
+            authPhone: cell("授权人手机号"),
+            shelf: cell("启用状态") === "停用" ? "停用" : "启用"
+          });
+          okRows.push(v);
+        }
+        if (reason) failRows.push({ no: rowNo, cells: cells, reason: reason });
+      });
+
+      if (okRows.length) {
+        DATA = okRows.concat(DATA);
+        saveData();
+        ST.page = 1;
+        renderList();
+      }
+      showFirmImportResult(okRows.length, failRows.length, failRows);
+    };
+    reader.readAsText(impFile, "UTF-8");
+  }
+
+  function showFirmImportResult(ok, fail, failRows) {
+    var modal = $("importMask").querySelector(".modal");
+    if (!modal) return;
+    var title = fail
+      ? (ok ? ok + " 条记录新增成功，" + fail + " 条记录新增失败" : fail + " 条记录新增失败")
+      : ok + " 条记录新增成功";
+    modal.innerHTML =
+      '<div class="modal-head">' +
+        '<span class="modal-title">导入药企</span>' +
+        '<button class="drawer-close" data-close="1">' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
+        '</button>' +
+      '</div>' +
+      '<div class="modal-body imp2-result">' +
+        (fail ? ICON_INFO : ICON_OK) +
+        '<div class="imp2-result-title">' + title + '</div>' +
+        (fail
+          ? '<div class="imp2-result-sub">请下载错误详情文件修改后重新新增</div>' +
+            '<button class="btn" id="btnFailDlMF">' + ICON_DL + '<span>下载错误详情记录</span></button>'
+          : '') +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn btn-primary" data-close="1">关闭</button>' +
+      '</div>';
+    if (fail) {
+      $("btnFailDlMF").addEventListener("click", function () {
+        var rows = [IMP_COLS.concat(["失败原因"])];
+        failRows.forEach(function (f) {
+          var r = f.cells.slice(0, IMP_COLS.length);
+          while (r.length < IMP_COLS.length) r.push("");
+          r.push(f.reason);
+          rows.push(r);
+        });
+        impDownloadCsv("药企导入失败记录.csv", rows);
+      });
+    }
+  }
+
   /* ================= 查询 / 重置 / 展开 ================= */
   function applyFilters() {
     ST.filters.kw = $("fltName").value.trim();
@@ -776,6 +1054,13 @@
   function bindEvents() {
     $("btnAdd").addEventListener("click", function () { openDrawer("create"); });
     $("btnBlack").addEventListener("click", function () { location.href = "blacklist-manage.html"; });
+    $("btnImport").addEventListener("click", openImport);
+    $("importMask").addEventListener("click", function (e) {
+      if (e.target === $("importMask") || e.target.closest("[data-close]")) closeImport();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && $("importMask").classList.contains("show")) closeImport();
+    });
 
     $("btnSearch").addEventListener("click", applyFilters);
     $("btnReset").addEventListener("click", resetFilters);

@@ -429,6 +429,25 @@
       '<label class="switch"><input type="checkbox"' + (on ? " checked" : "") + attr + '><span class="track"></span></label>', cls);
   }
 
+  /* 拆零-发药单位：默认取制剂单位，只读不可修改 */
+  function egSplitUnit(d) {
+    var v = d.splitOn ? (d.prepUnit || "—") : "—";
+    return egCell("拆零-发药单位",
+      '<span class="eg-val" data-split-unit-view title="' + esc(v) + '">' + esc(v) + '</span>');
+  }
+  function syncSplitUnitView() {
+    var body = $("drawerBody");
+    var view = body.querySelector("[data-split-unit-view]");
+    if (!view) return;
+    var pu = body.querySelector('[data-sk="prepUnit"]');
+    var so = body.querySelector('[data-sk="splitOn"]');
+    /* 编辑已有品规时制剂单位为只读，无输入框，回落到草稿值 */
+    var prep = pu ? pu.value.trim() : ((editState && editState.draft && editState.draft.prepUnit) || "");
+    var v = (so && so.checked) ? (prep || "—") : "—";
+    view.textContent = v;
+    view.setAttribute("title", v);
+  }
+
   /* ==================== 右栏详情 ==================== */
   function markRows(m) {
     return [
@@ -682,7 +701,7 @@
         egInput(R + "最小换算系数", d.minFactor, "如：24", ' data-sk="minFactor"') +
         egInput(R + "最小包装单位", d.minPkgUnit, "如：盒", ' data-sk="minPkgUnit"') +
         egSwitch("允许拆零", d.splitOn, ' data-sk="splitOn"') +
-        egSelect("拆零-发药单位", d.splitUnit, SPLIT_UNITS, ' data-sk="splitUnit"', !d.splitOn) +
+        egSplitUnit(d) +
         egInput("拆零-发药系数", d.splitFactor, "正整数", ' data-sk="splitFactor"', !d.splitOn);
     } else if (editable && lockBase) {
       /* 编辑品规：品规编码 / 制剂单位 / 最小换算系数 / 最小包装单位 创建后不可修改，其余可编辑 */
@@ -696,7 +715,7 @@
         egRead("最小换算系数", d.minFactor) +
         egRead("最小包装单位", d.minPkgUnit) +
         egSwitch("允许拆零", d.splitOn, ' data-sk="splitOn"') +
-        egSelect("拆零-发药单位", d.splitUnit, SPLIT_UNITS, ' data-sk="splitUnit"', !d.splitOn) +
+        egSplitUnit(d) +
         egInput("拆零-发药系数", d.splitFactor, "正整数", ' data-sk="splitFactor"', !d.splitOn);
     } else {
       attrGrid =
@@ -709,7 +728,7 @@
         egRead("最小换算系数", d.minFactor) +
         egRead("最小包装单位", d.minPkgUnit) +
         egRead("允许拆零", d.splitOn ? "是" : "否") +
-        egRead("拆零-发药单位", d.splitOn ? d.splitUnit : "—") +
+        egRead("拆零-发药单位", d.splitOn ? (d.prepUnit || "—") : "—") +
         egRead("拆零-发药系数", d.splitOn ? d.splitFactor : "—");
     }
 
@@ -782,8 +801,7 @@
     var d = es.draft;
 
     ["title", "formSpec", "basicDose", "doseUnit", "prepUnit", "minFactor",
-      "minPkgUnit",
-      "splitUnit", "splitFactor"].forEach(function (k) {
+      "minPkgUnit", "splitFactor"].forEach(function (k) {
       var el = body.querySelector('[data-sk="' + k + '"]');
       if (el) d[k] = el.value.trim();
     });
@@ -792,6 +810,8 @@
       var el = body.querySelector('[data-sk="' + k + '"]');
       if (el) d[k] = el.checked;
     });
+    /* 拆零-发药单位默认=制剂单位，不可单独修改 */
+    d.splitUnit = d.splitOn ? (d.prepUnit || "") : "";
   }
 
   function saveEditSpec() {
@@ -809,7 +829,7 @@
           if (!String(d[r[0]] || "").trim()) missing.push(r[1]);
         });
     }
-    if (d.splitOn && !d.splitUnit) missing.push("拆零-发药单位");
+    if (d.splitOn && !d.prepUnit) missing.push("制剂单位");
     if (d.splitOn && !d.splitFactor) missing.push("拆零-发药系数");
     if (missing.length) { toast("请完善：" + missing.join("、")); return; }
 
@@ -831,7 +851,7 @@
         prepUnit: d.prepUnit,
         minFactor: d.minFactor,
         minPkgUnit: d.minPkgUnit,
-        splitUnit: d.splitOn ? d.splitUnit : "—",
+        splitUnit: d.splitOn ? d.prepUnit : "—",
         splitFactor: d.splitOn ? d.splitFactor : "—",
         status: "on",
         vendors: []
@@ -851,7 +871,7 @@
       "minPkgUnit"].forEach(function (k) {
       target[k] = d[k];
     });
-    target.splitUnit = d.splitOn ? d.splitUnit : "—";
+    target.splitUnit = d.splitOn ? d.prepUnit : "—";
     target.splitFactor = d.splitOn ? d.splitFactor : "—";
     flags(target);
 
@@ -1838,7 +1858,7 @@
             pkgUnit: sget("包装单位") || sget("最小包装单位") || "",
             pkgFactor: sget("包装系数") || "",
             pkgMaterial: sget("包装材质") || "",
-            splitUnit: isTrue(sget("允许拆零")) ? (sget("拆零-发药单位") || "—") : "—",
+            splitUnit: isTrue(sget("允许拆零")) ? (sget("制剂单位") || "—") : "—",
             splitFactor: isTrue(sget("允许拆零")) ? (sget("拆零-发药系数") || "—") : "—",
             status: "on",
             vendors: vendors
@@ -2141,6 +2161,11 @@
       }
     });
 
+    /* 制剂单位输入时：拆零-发药单位实时跟随（只读） */
+    $("drawerBody").addEventListener("input", function (e) {
+      if (e.target.matches('[data-sk="prepUnit"]')) syncSplitUnitView();
+    });
+
     /* 抽屉内交互（委托，只绑定一次） */
     $("drawerBody").addEventListener("change", function (e) {
       var t = e.target;
@@ -2160,12 +2185,11 @@
         if (sel) sel.disabled = !t.checked;
         if (item) item.classList.toggle("is-on", t.checked);
       }
-      /* 品规编辑：允许拆零 → 拆零字段 */
+      /* 品规编辑：允许拆零 → 拆零字段（拆零-发药单位只读，跟随制剂单位） */
       if (t.matches('[data-sk="splitOn"]')) {
-        var su = $("drawerBody").querySelector('[data-sk="splitUnit"]');
         var sf = $("drawerBody").querySelector('[data-sk="splitFactor"]');
-        if (su) su.disabled = !t.checked;
         if (sf) { sf.disabled = !t.checked; if (!t.checked) sf.value = ""; }
+        syncSplitUnitView();
       }
       /* 厂商编辑：集采标识 → 集采类别 */
       if (t.matches('[data-vk="centralized"]')) {

@@ -30,7 +30,7 @@
   .pm-table .mono { font-family: var(--font-mono); font-size: 12px; }
   .pm-table .sub { color: var(--text-tertiary); }
   .pm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .pm-main { min-width: 2380px; }
+  .pm-main { min-width: 2360px; }
   .pm-proc { min-width: 2010px; }
 
   /* 左侧冻结：勾选(40) / 药品编码(120) / 药品名称(150) */
@@ -41,6 +41,15 @@
   .pm-table thead th.pm-f1, .pm-table thead th.pm-f2, .pm-table thead th.pm-f3 {
     background: var(--table-head); z-index: 5;
   }
+
+  /* 右侧冻结：对照状态(100) / 操作(140) */
+  .pm-fr-status, .pm-fr-op { position: sticky; z-index: 3; background: var(--bg-white); }
+  .pm-fr-status { right: 140px; box-shadow: -1px 0 0 var(--border); }
+  .pm-fr-op { right: 0; }
+  .pm-table thead th.pm-fr-status, .pm-table thead th.pm-fr-op {
+    background: var(--table-head); z-index: 5;
+  }
+  .pm-main .mi-ops { white-space: nowrap; }
 
   .pm-tag {
     display: inline-block; height: 18px; line-height: 18px; padding: 0 6px;
@@ -79,6 +88,14 @@
   }
   .pm-modal .mi-res-item:hover { background: var(--primary-lighter); }
   .pm-modal .mi-res-item.is-on { color: var(--primary-dark); background: var(--primary-lighter); }
+
+  /* 目录种类下拉（标题行） */
+  .pm-cat { display: inline-flex; align-items: center; gap: 8px; margin-left: 18px; font-size: 13px; color: var(--text-secondary); }
+  .pm-cat-lbl { white-space: nowrap; }
+  .pm-cat-sel { width: 140px; }
+
+  /* 中药饮片招采目录长文本列 */
+  .pm-table .pm-herb-eff, .pm-table .pm-herb-proc { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -124,7 +141,13 @@
       <div class="page-head">
         <div class="page-head-left">
           <h1 class="page-title">采购商品对码</h1>
-          <span class="pm-meta" id="syncMeta"></span>
+          <label class="pm-cat">
+            <span class="pm-cat-lbl">目录种类：</span>
+            <select class="select pm-cat-sel" id="pmCat">
+              <option value="west" selected>西药中成药</option>
+              <option value="herb">中药饮片</option>
+            </select>
+          </label>
         </div>
         <div class="page-acts">
           <button class="btn btn-primary" id="btnQuick">快捷对照</button>
@@ -172,7 +195,7 @@
                 <col style="width:110px"><col style="width:140px"><col style="width:120px">
                 <col style="width:90px"><col style="width:140px"><col style="width:70px">
                 <col style="width:180px"><col style="width:180px"><col style="width:90px">
-                <col style="width:80px"><col style="width:80px"><col style="width:110px">
+                <col style="width:100px"><col style="width:140px">
               </colgroup>
               <thead>
                 <tr>
@@ -196,8 +219,8 @@
                   <th>招采生产企业名称</th>
                   <th>招采配送企业名称</th>
                   <th>采购类别</th>
-                  <th>对照状态</th>
-                  <th>操作</th>
+                  <th class="pm-fr-status">对照状态</th>
+                  <th class="pm-fr-op">操作</th>
                 </tr>
               </thead>
               <tbody id="rows"></tbody>
@@ -231,7 +254,7 @@
 
           <div class="pm-tw">
             <table class="pm-table pm-proc">
-              <colgroup>
+              <colgroup id="procCols">
                 <col style="width:110px"><col style="width:150px"><col style="width:120px">
                 <col style="width:90px"><col style="width:140px"><col style="width:70px">
                 <col style="width:110px"><col style="width:90px"><col style="width:70px">
@@ -240,8 +263,8 @@
                 <col style="width:110px"><col style="width:150px">
               </colgroup>
               <thead>
-                <tr>
-                  <th>商品编号</th>
+                <tr id="procHeadRow">
+                  <th>商品编码</th>
                   <th>产品名称</th>
                   <th>通用名</th>
                   <th>剂型</th>
@@ -297,6 +320,31 @@
 
   var KIND_CAT = { "西药": "西成药", "中成药": "中成药", "中药饮片": "中药饮片" };
 
+  /* 目录种类：west=西药中成药 / herb=中药饮片 */
+  var CAT_WEST = ["西成药", "中成药"];
+  var CAT_HERB = ["中药饮片"];
+
+  /* 中药饮片属性字典（性味 / 归经 / 品种 / 功能主治 / 泡制方法 / 功效分类）。
+     演示数据：优先取 MOCK.insCatalog 已有属性，其余按药名补全。 */
+  var HERB_ATTR = {};
+  (MOCK.insCatalog || []).forEach(function (x) {
+    if (x.category === "中药饮片" && x.flavor) {
+      HERB_ATTR[x.name] = { flavor: x.flavor, meridian: x.meridian, breed: x.breed, effect: x.effect, process: x.process, effectType: x.effectType };
+    }
+  });
+  var HERB_EXTRA = {
+    "板蓝根": { flavor: "苦，寒", meridian: "归心、胃经", breed: "菘蓝（北板蓝根）", effect: "清热解毒，凉血利咽。用于温疫时毒，发热咽痛，温毒发斑", process: "净制：除去杂质，洗净，润透，切段，干燥", effectType: "清热解毒药" },
+    "丁香": { flavor: "辛，温", meridian: "归脾、胃、肺、肾经", breed: "丁香（公丁香）", effect: "温中降逆，补肾助阳。用于脾胃虚寒，呃逆呕吐，食少吐泻", process: "净制：除去杂质，筛去灰屑", effectType: "温里药" },
+    "白芷": { flavor: "辛，温", meridian: "归胃、大肠、肺经", breed: "白芷（祁白芷）", effect: "解表散寒，祛风止痛，宣通鼻窍，燥湿止带，消肿排脓", process: "净制：除去杂质，洗净，润透，切薄片，干燥", effectType: "解表药" },
+    "薄荷": { flavor: "辛，凉", meridian: "归肺、肝经", breed: "薄荷（苏薄荷）", effect: "疏散风热，清利头目，利咽，透疹，疏肝行气", process: "净制：除去杂质，洗净，切段，干燥", effectType: "解表药" },
+    "黄柏": { flavor: "苦，寒", meridian: "归肾、膀胱经", breed: "黄皮树（川黄柏）", effect: "清热燥湿，泻火除蒸，解毒疗疮。用于湿热泻痢，黄疸尿赤", process: "盐炙：取黄柏丝，加盐水拌匀，文火炒至深黄色", effectType: "清热燥湿药" },
+    "百合": { flavor: "甘，寒", meridian: "归心、肺经", breed: "百合（卷丹）", effect: "养阴润肺，清心安神。用于阴虚燥咳，劳嗽咳血，虚烦惊悸", process: "净制：除去杂质，筛去灰屑", effectType: "补虚药" }
+  };
+  Object.keys(HERB_EXTRA).forEach(function (k) { if (!HERB_ATTR[k]) HERB_ATTR[k] = HERB_EXTRA[k]; });
+  function herbAttrOf(name) {
+    return HERB_ATTR[name] || { flavor: "—", meridian: "—", breed: "—", effect: "—", process: "—", effectType: "—" };
+  }
+
   /* ---------------- 院内 SKU：规格 × 生产企业 ---------------- */
   function vendorCode(v) {
     if (v.drugCode) return v.drugCode;
@@ -319,7 +367,8 @@
   });
 
   function rowOf(key) {
-    for (var i = 0; i < BASE.length; i++) if (BASE[i].key === key) return BASE[i];
+    var list = rows();
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
     return null;
   }
 
@@ -451,6 +500,53 @@
     });
   });
 
+  /* ---------------- 中药饮片数据源（目录种类=herb 时启用）----------------
+     院内 SKU 与招采商品各自独立成集，避免干扰西药模式的索引与对码关系。 */
+  var HBASE = [];
+  var TCM = (MOCK.tcmHerbs || []).filter(function (h) { return h.kind === "中药饮片"; });
+  TCM.forEach(function (h, i) {
+    var attr = herbAttrOf(h.name);
+    var vendors = [h.vendor];
+    if (i % 5 === 2) vendors.push("安徽协和成药业饮片有限公司");     /* 同名多厂家 → 演示多条候选 */
+    vendors.forEach(function (vn, vi) {
+      HBASE.push({
+        key: "hb_" + i + "_" + vi,
+        drug: { id: h.key, name: h.name, py: h.py, kind: "中药饮片", category: "中药饮片 / 清热类", form: "饮片" },
+        spec: { title: "1g/g", pkgFactor: "1", pkgUnit: "g", prepUnit: "g", pkgMaterial: "编织袋", status: "on" },
+        vendor: { name: vn, approval: (h.key === "tcm25" ? "皖毒" : "皖2016") + ("000" + (34 + i)).slice(-4) },
+        vcode: "T" + ("00000000" + (100000 + i * 7 + vi)).slice(-8),
+        cat: "中药饮片", si: i, vi: vi, herbAttr: attr, price: h.price
+      });
+    });
+  });
+
+  var HPROC = [], HPROC_BY_ID = {};
+  function addH(o) { HPROC.push(o); HPROC_BY_ID[o.id] = o; return o; }
+  HBASE.forEach(function (r, i) {
+    var a = r.herbAttr;
+    var base = {
+      productName: r.drug.name, goodsName: r.drug.name,
+      drugCategory: "中药饮片",
+      flavor: a.flavor, meridian: a.meridian, breed: a.breed,
+      effect: a.effect, process: a.process, effectType: a.effectType,
+      medicinemodel: "饮片", outlook: r.spec.title,
+      factor: r.spec.pkgFactor, unit: r.spec.pkgUnit, prepUnit: r.spec.prepUnit,
+      materialName: r.spec.pkgMaterial,
+      companyNameSc: r.vendor.name, companyNamePs: PS[i % PS.length].name,
+      approvalNo: r.vendor.approval,
+      purchaseType: i % 4, isUsing: 1,
+      lastUpDateTime: dateOf(i + 60),
+      provinceId: "JSPN" + ("00000000" + (8800000 + i * 31)).slice(-8),
+      filingApplyId: null, owner: r.key
+    };
+    var p = {}; for (var k in base) p[k] = base[k]; p.id = 360000 + i; addH(p);
+    if (i % 6 === 3) {                                            /* 部分商品另有候选（不同配送企业/采购类别） */
+      var p2 = {}; for (var k2 in base) p2[k2] = base[k2];
+      p2.id = 370000 + i; p2.companyNamePs = PS[(i + 2) % PS.length].name; p2.purchaseType = (i + 1) % 4;
+      addH(p2);
+    }
+  });
+
   /* ---------------- 对码关系（一对一：SKU → catalogId）---------------- */
   var MAP = {};
 
@@ -471,8 +567,30 @@
     };
   });
 
+  /* 中药饮片对码关系（演示：偶数索引先对上） */
+  var HMAP = {};
+  HBASE.forEach(function (r, i) {
+    if (i % 2 !== 0) return;
+    var target = HPROC_BY_ID[360000 + i] || null;
+    if (!target) return;
+    HMAP[r.key] = {
+      catalogId: target.id,
+      matchType: i % 4 === 0 ? "auto" : "manual",
+      operator: i % 4 === 0 ? "系统（快捷对照）" : "赵敏",
+      time: "2026-11-" + pad(5 + (i % 7)) + " 10:" + pad((i * 13) % 60)
+    };
+  });
+
+  /* ---------------- 当前数据集访问器（随目录种类切换）---------------- */
+  var isHerb = function () { return state.cat === "herb"; };
+  function rows() { return isHerb() ? HBASE : BASE; }
+  function procs() { return isHerb() ? HPROC : PROC; }
+  function procById(id) { return isHerb() ? HPROC_BY_ID[id] : PROC_BY_ID[id]; }
+  function map() { return isHerb() ? HMAP : MAP; }
+
   function usedBy(catalogId) {
-    for (var k in MAP) if (MAP[k].catalogId === catalogId) return k;
+    var m = map();
+    for (var k in m) if (m[k].catalogId === catalogId) return k;
     return "";
   }
 
@@ -488,10 +606,20 @@
     pkgUnit:  { label: "最小包装单位",   sysTxt: "最小包装单位",   procTxt: "最小包装单位" },
     prepUnit: { label: "最小制剂单位",   sysTxt: "最小制剂单位",   procTxt: "最小制剂单位" },
     vendor:   { label: "生产企业",       sysTxt: "生产企业",       procTxt: "生产企业" },
-    approval: { label: "批准文号",       sysTxt: "批准文号",       procTxt: "批准文号" }
+    approval: { label: "批准文号",       sysTxt: "批准文号",       procTxt: "批准文号" },
+    flavor:   { label: "性味",           sysTxt: "性味",           procTxt: "性味" },
+    meridian: { label: "归经",           sysTxt: "归经",           procTxt: "归经" },
+    breed:    { label: "品种",           sysTxt: "品种",           procTxt: "品种" },
+    effect:   { label: "功能主治",       sysTxt: "功能主治",       procTxt: "功能主治" },
+    process:  { label: "泡制方法",       sysTxt: "泡制方法",       procTxt: "泡制方法" },
+    effectType: { label: "功效分类",     sysTxt: "功效分类",       procTxt: "功效分类" }
   };
   var QUICK_FIELDS = ["dname", "gname", "dcat", "phar", "form", "spec", "factor", "pkgUnit", "prepUnit", "vendor", "approval"];
+  var QUICK_FIELDS_HERB = ["dname", "gname", "flavor", "meridian", "breed", "effect", "process", "effectType", "vendor"];
   var RULE_FIELDS = ["name", "form", "spec", "vendor", "unit", "factor"];
+  var RULE_FIELDS_HERB = ["name", "flavor", "meridian", "breed", "effectType", "vendor"];
+  function quickFields() { return isHerb() ? QUICK_FIELDS_HERB : QUICK_FIELDS; }
+  function ruleFieldsDef() { return isHerb() ? RULE_FIELDS_HERB : RULE_FIELDS; }
 
   /* 院内药品名称 = 品种名（商品名） */
   function drugFullName(r) {
@@ -511,6 +639,13 @@
     if (fid === "prepUnit") return r.spec.prepUnit;
     if (fid === "vendor") return r.vendor.name;
     if (fid === "approval") return r.vendor.approval;
+    /* 中药饮片字段 */
+    if (fid === "flavor") return r.herbAttr ? r.herbAttr.flavor : "";
+    if (fid === "meridian") return r.herbAttr ? r.herbAttr.meridian : "";
+    if (fid === "breed") return r.herbAttr ? r.herbAttr.breed : "";
+    if (fid === "effect") return r.herbAttr ? r.herbAttr.effect : "";
+    if (fid === "process") return r.herbAttr ? r.herbAttr.process : "";
+    if (fid === "effectType") return r.herbAttr ? r.herbAttr.effectType : "";
     /* 下区匹配规则字段 */
     if (fid === "name") return r.drug.name;
     if (fid === "form") return r.drug.form;
@@ -529,6 +664,13 @@
     if (fid === "prepUnit") return x.prepUnit;
     if (fid === "vendor") return x.companyNameSc;
     if (fid === "approval") return x.approvalNo;
+    /* 中药饮片字段 */
+    if (fid === "flavor") return x.flavor;
+    if (fid === "meridian") return x.meridian;
+    if (fid === "breed") return x.breed;
+    if (fid === "effect") return x.effect;
+    if (fid === "process") return x.process;
+    if (fid === "effectType") return x.effectType;
     /* 下区匹配规则字段 */
     if (fid === "name") return x.goodsName;
     if (fid === "form") return x.medicinemodel;
@@ -544,13 +686,14 @@
 
   /* ---------------- 状态（仅 已对照 / 未对照）---------------- */
   function statusOf(r) {
-    var m = MAP[r.key];
+    var m = map()[r.key];
     if (!m) return { code: "none" };
     return { code: "mapped" };
   }
 
   /* ---------------- 状态 ---------------- */
   var state = {
+    cat: "west",   /* 目录种类：west=西药中成药 / herb=中药饮片 */
     kw: "", mapStatus: "", onlyOn: false,
     page: 1, size: 10, picked: {},
     selKey: "", catId: "",
@@ -562,7 +705,7 @@
   /* ---------------- 上区渲染 ---------------- */
   function filteredRows() {
     var kw = state.kw.trim().toLowerCase();
-    return BASE.filter(function (r) {
+    return rows().filter(function (r) {
       if (state.onlyOn && r.spec.status === "off") return false;
       if (state.mapStatus && statusOf(r).code !== state.mapStatus) return false;
       if (kw) {
@@ -583,8 +726,8 @@
   }
 
   function resCells(r) {
-    var m = MAP[r.key];
-    var x = m ? PROC_BY_ID[m.catalogId] : null;
+    var m = map()[r.key];
+    var x = m ? procById(m.catalogId) : null;
     var dash = '<span class="sub">—</span>';
     if (!x) {
       var blank = "";
@@ -625,8 +768,8 @@
       '<td title="' + esc(r.vendor.name) + '">' + esc(r.vendor.name) + '</td>' +
       '<td class="mono">' + esc(r.vendor.approval || "—") + '</td>' +
       resCells(r) +
-      '<td>' + statusHtml(r) + '</td>' +
-      '<td><div class="mi-ops">' + ops + '</div></td>' +
+      '<td class="pm-fr-status">' + statusHtml(r) + '</td>' +
+      '<td class="pm-fr-op"><div class="mi-ops">' + ops + '</div></td>' +
       '</tr>';
   }
 
@@ -687,10 +830,10 @@
 
   /* ---------------- 下区渲染 ---------------- */
   function ruleFields() {
-    return RULE_FIELDS.filter(function (f) { return state.rule[f]; });
+    return ruleFieldsDef().filter(function (f) { return state.rule[f]; });
   }
   function procPool() {
-    return PROC.filter(function (x) { return x.isUsing === 1; });
+    return procs().filter(function (x) { return x.isUsing === 1; });
   }
   function procFiltered() {
     var pool = procPool();
@@ -698,7 +841,7 @@
     if (!r) return pool;
     var fids = ruleFields();
     if (!fids.length) return pool;
-    var own = MAP[r.key] ? MAP[r.key].catalogId : 0;
+    var own = map()[r.key] ? map()[r.key].catalogId : 0;
     return pool.filter(function (x) {
       if (x.id === own) return true;                 /* 已对码商品始终可见，便于核对 */
       var hit = false;
@@ -712,15 +855,25 @@
   }
 
   function procRowHtml(x) {
-    var owner = usedBy(x.id);
-    var tag = "";
-    if (owner) {
-      var or = rowOf(owner);
-      tag = '<span class="pm-tag t1" title="已对码：' + esc(or ? or.drug.name + " · " + or.spec.title : "") + '">' +
-        (owner === state.selKey ? "已对照" : "已对码") + '</span>';
+    var tag = x.isUsing === 0 ? '<span class="pm-tag t2">已撤废</span>' : "";
+    var trCls = ' class="' + (state.catId === x.id ? "is-sel" : "") + (x.isUsing === 0 ? " is-dead" : "") + '" data-proc="' + x.id + '"';
+
+    /* 中药饮片：采购药品编码 / 名称 / 性味 / 归经 / 品种 / 功能主治 / 泡制方法 / 功效分类 / 采购类别 */
+    if (isHerb()) {
+      return '<tr' + trCls + '>' +
+        '<td class="mono">' + tag + esc(x.id) + '</td>' +
+        '<td title="' + esc(x.productName) + '">' + esc(x.productName) + '</td>' +
+        '<td>' + esc(x.flavor || "—") + '</td>' +
+        '<td>' + esc(x.meridian || "—") + '</td>' +
+        '<td>' + esc(x.breed || "—") + '</td>' +
+        '<td class="pm-herb-eff" title="' + esc(x.effect || "") + '">' + esc(x.effect || "—") + '</td>' +
+        '<td class="pm-herb-proc" title="' + esc(x.process || "") + '">' + esc(x.process || "—") + '</td>' +
+        '<td>' + esc(x.effectType || "—") + '</td>' +
+        '<td><span class="pm-tag t' + x.purchaseType + '">' + esc(PT_NAME[x.purchaseType]) + '</span></td>' +
+        '</tr>';
     }
-    if (x.isUsing === 0) tag += '<span class="pm-tag t2">已撤废</span>';
-    return '<tr class="' + (state.catId === x.id ? "is-sel" : "") + (x.isUsing === 0 ? " is-dead" : "") + '" data-proc="' + x.id + '">' +
+
+    return '<tr' + trCls + '>' +
       '<td class="mono">' + tag + esc(x.id) + '</td>' +
       '<td title="' + esc(x.productName) + '">' + esc(x.productName) + '</td>' +
       '<td title="' + esc(x.goodsName) + '">' + esc(x.goodsName) + '</td>' +
@@ -740,7 +893,43 @@
       '</tr>';
   }
 
+  /* 下区表头随目录种类切换 */
+  var PROC_COLS_WEST = [[110,150,120,90,140,70,110,90,70,70,180,180,120,90,110,150],
+    ["商品编码","产品名称","通用名","剂型","规格","转换比","包装材质","最小包装单位","中包装","大包装","生产企业","配送企业","省标代码","采购类别","备案申请编号","变更时间"]];
+  var PROC_COLS_HERB = [[120,110,110,150,150,230,230,110,90],
+    ["采购药品编码","名称","性味","归经","品种","功能主治","泡制方法","功效分类","采购类别"]];
+  var lastHeadCat = null;
+  function renderProcHead() {
+    if (lastHeadCat === state.cat) return;
+    lastHeadCat = state.cat;
+    var def = isHerb() ? PROC_COLS_HERB : PROC_COLS_WEST;
+    $("procCols").innerHTML = def[0].map(function (w) { return '<col style="width:' + w + 'px">'; }).join("");
+    $("procHeadRow").innerHTML = def[1].map(function (t) { return '<th>' + t + '</th>'; }).join("");
+    $("procRules").innerHTML = ruleHeadHtml();
+    bindRuleEvents();
+  }
+  /* 匹配规则标签随目录种类切换 */
+  function ruleHeadHtml() {
+    var defs = isHerb()
+      ? [["name","品种名",true],["flavor","性味",false],["meridian","归经",false],["breed","品种",false],["effectType","功效分类",false],["vendor","生产企业",false]]
+      : [["name","通用名",true],["form","剂型",false],["spec","规格",true],["vendor","生产企业",true],["unit","最小包装单位",false],["factor","转换比",false]];
+    return '<span class="mi-rule-label">匹配规则</span>' + defs.map(function (d) {
+      return '<label class="check mi-rule' + (state.rule[d[0]] ? " is-check" : "") + '"><input type="checkbox" data-rfield="' + d[0] + '"' + (state.rule[d[0]] ? " checked" : "") + '><span class="check-box"></span><span class="mi-rule-txt">' + d[1] + '</span></label>';
+    }).join("");
+  }
+  function bindRuleEvents() {
+    $("procRules").onchange = function (e) {
+      var cb = e.target.closest("[data-rfield]");
+      if (!cb) return;
+      state.rule[cb.getAttribute("data-rfield")] = cb.checked;
+      cb.closest(".mi-rule").classList.toggle("is-check", cb.checked);
+      state.procPage = 1;
+      renderProc();
+    };
+  }
+
   function renderProc() {
+    renderProcHead();
     var list = procFiltered();
     if (state.catId && !list.some(function (x) { return x.id === state.catId; })) state.catId = "";
 
@@ -749,9 +938,10 @@
     var start = (state.procPage - 1) * state.procSize;
     var pageList = list.slice(start, start + state.procSize);
 
+    var colN = isHerb() ? 9 : 16;
     $("procBody").innerHTML = pageList.length
       ? pageList.map(procRowHtml).join("")
-      : '<tr><td colspan="16" class="empty-cell">没有符合匹配规则的招采商品，可调整匹配规则后重试</td></tr>';
+      : '<tr><td colspan="' + colN + '" class="empty-cell">没有符合匹配规则的招采' + (isHerb() ? "中药饮片" : "商品") + '，可调整匹配规则后重试</td></tr>';
 
     $("procPager").innerHTML = pagerHtml(list.length, state.procPage, state.procSize);
     $("procMeta").textContent = "候选 " + list.length + " 条";
@@ -760,7 +950,7 @@
 
   function syncMapBtn() {
     var r = state.selKey ? rowOf(state.selKey) : null;
-    var has = !!(r && MAP[r.key]);
+    var has = !!(r && map()[r.key]);
     $("btnMap").textContent = has ? "变更对照" : "对照";
     $("btnMap").disabled = !(r && state.catId);
   }
@@ -774,7 +964,7 @@
 
     $("rows").innerHTML = rows.length
       ? rows.map(rowHtml).join("")
-      : '<tr><td colspan="21" class="empty-cell">没有符合条件的数据</td></tr>';
+      : '<tr><td colspan="20" class="empty-cell">没有符合条件的数据</td></tr>';
 
     $("mainPager").innerHTML = pagerHtml(list.length, state.page, state.size);
 
@@ -832,23 +1022,23 @@
   function selectRow(key) {
     if (!rowOf(key)) return;
     state.selKey = key;
-    var m = MAP[key];
+    var m = map()[key];
     state.catId = m ? m.catalogId : "";
     state.procPage = 1;
     render();
   }
 
   function writeMap(r, x, type) {
-    MAP[r.key] = { catalogId: x.id, matchType: type, operator: "赵敏", time: nowStr() };
+    map()[r.key] = { catalogId: x.id, matchType: type, operator: "赵敏", time: nowStr() };
     render();
   }
 
   function doMap() {
     var r = rowOf(state.selKey);
-    var x = PROC_BY_ID[state.catId];
+    var x = procById(state.catId);
     if (!r || !x) return;
     if (x.isUsing === 0) { toast("该商品已撤废，不能对码"); return; }
-    var own = MAP[r.key];
+    var own = map()[r.key];
     if (own && own.catalogId === x.id) { toast("该药品已对码当前商品"); return; }
     var owner = usedBy(x.id);
     if (owner && owner !== r.key) {
@@ -872,28 +1062,31 @@
 
   function cancelMapping(key) {
     var r = rowOf(key);
-    if (!r || !MAP[key]) return;
-    var id = MAP[key].catalogId;
+    if (!r || !map()[key]) return;
+    var id = map()[key].catalogId;
     confirmDialog({
       title: "取消对照",
       text: "确认取消「" + esc(r.drug.name) + "（" + esc(r.spec.title) + "）· " + esc(r.vendor.name) + "」与商品编号 <b>" + id + "</b> 的对应关系？取消后该药品回到未对照，采购计划将无法下单。",
       okText: "取消对照",
-      onOk: function () { delete MAP[key]; render(); toast("已取消对照"); }
+      onOk: function () { delete map()[key]; render(); toast("已取消对照"); }
     });
   }
 
   /* ---------------- 快捷对照 ---------------- */
   function quickScope() {
-    return BASE.filter(function (r) {
+    return rows().filter(function (r) {
       var st = statusOf(r).code;
       return st === "none";
     });
   }
 
   function openQuick() {
+    var defFields = isHerb()
+      ? { dname: true, gname: false, flavor: false, meridian: false, breed: false, effect: false, process: false, effectType: false, vendor: true }
+      : { dname: true, gname: false, dcat: false, phar: false, form: false, spec: true, factor: false, pkgUnit: true, prepUnit: false, vendor: true, approval: false };
     state.quick = {
       step: 1,
-      fields: { dname: true, gname: false, dcat: false, phar: false, form: false, spec: true, factor: false, pkgUnit: true, prepUnit: false, vendor: true, approval: false },
+      fields: defFields,
       fieldsUsed: [], list: null, counts: null
     };
     renderQuick();
@@ -917,7 +1110,7 @@
       panel = '<div class="mi-step-panel">' +
         '<div class="mi-sec-title">选择参与比对的字段 <span class="sub">（右侧为省招采平台对应字段）</span></div>' +
         '<div class="mi-pairs">' +
-          QUICK_FIELDS.map(function (f) {
+          quickFields().map(function (f) {
             var d = FIELD_DEF[f];
             return '<div class="mi-pair' + (q.fields[f] ? " is-check" : "") + '">' +
               '<label class="check"><input type="checkbox" data-field="' + f + '"' + (q.fields[f] ? " checked" : "") + '><span class="check-box"></span></label>' +
@@ -995,7 +1188,7 @@
   }
 
   function quickMatch() {
-    var fids = QUICK_FIELDS.filter(function (f) { return state.quick.fields[f]; });
+    var fids = quickFields().filter(function (f) { return state.quick.fields[f]; });
     if (!fids.length) { toast("请至少选择一个比对字段"); return false; }
     var pool = procPool().filter(function (x) { return x.isUsing === 1; });
 
@@ -1052,6 +1245,20 @@
       render();
     });
 
+    /* 目录种类切换：医院目录 / 招采目录 / 快捷对照范围 一起联动 */
+    $("pmCat").addEventListener("change", function () {
+      state.cat = this.value;
+      state.kw = ""; state.mapStatus = ""; state.onlyOn = false;
+      state.page = 1; state.procPage = 1;
+      state.picked = {}; state.selKey = ""; state.catId = "";
+      state.rule = isHerb()
+        ? { name: true, flavor: false, meridian: false, breed: false, effectType: false, vendor: false }
+        : { name: true, form: false, spec: true, vendor: true, unit: false, factor: false };
+      $("kw").value = ""; $("mapStatus").value = ""; $("onlyOn").checked = false;
+      lastHeadCat = null;               /* 强制重绘下区表头与匹配规则 */
+      render();
+    });
+
     $("pickAll").addEventListener("change", function () {
       var checked = this.checked;
       var start = (state.page - 1) * state.size;
@@ -1090,20 +1297,11 @@
       function () { return { total: procFiltered().length, page: state.procPage, size: state.procSize }; },
       function (o) { if (o.page != null) state.procPage = o.page; if (o.size != null) state.procSize = o.size; });
 
-    $("procRules").addEventListener("change", function (e) {
-      var cb = e.target.closest("[data-rfield]");
-      if (!cb) return;
-      state.rule[cb.getAttribute("data-rfield")] = cb.checked;
-      cb.closest(".mi-rule").classList.toggle("is-check", cb.checked);
-      state.procPage = 1;
-      renderProc();
-    });
-
     $("procBody").addEventListener("click", function (e) {
       var tr = e.target.closest("[data-proc]");
       if (!tr) return;
       var id = parseInt(tr.getAttribute("data-proc"), 10);
-      if (PROC_BY_ID[id] && PROC_BY_ID[id].isUsing === 0) { toast("该商品已撤废（isUsing=0），不能对码"); return; }
+      if (procById(id) && procById(id).isUsing === 0) { toast("该商品已撤废（isUsing=0），不能对码"); return; }
       state.catId = state.catId === id ? "" : id;
       renderProc();
     });
@@ -1111,14 +1309,15 @@
     $("btnMap").addEventListener("click", doMap);
     $("btnQuick").addEventListener("click", openQuick);
     $("btnBatchCancel").addEventListener("click", function () {
-      var keys = pickedKeys().filter(function (k) { return !!MAP[k]; });
+      var m = map();
+      var keys = pickedKeys().filter(function (k) { return !!m[k]; });
       if (!keys.length) { toast("所选记录暂无可取消的对码关系"); return; }
       confirmDialog({
         title: "批量取消对照",
         text: "确认取消所选 <b>" + keys.length + "</b> 条对码关系？取消后对应的采购计划将无法下单。",
         okText: "取消对照",
         onOk: function () {
-          keys.forEach(function (k) { delete MAP[k]; });
+          keys.forEach(function (k) { delete m[k]; });
           state.picked = {};
           render();
           toast("已取消 " + keys.length + " 条对照关系");
@@ -1176,7 +1375,6 @@
   }
 
   function init() {
-    $("syncMeta").textContent = "招采目录来源：H003 医院常用目录 · 最近同步 2026-11-12 08:00";
     bindEvents();
     render();
   }

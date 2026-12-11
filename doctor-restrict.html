@@ -133,14 +133,18 @@
   display: flex; align-items: center; justify-content: space-between;
   border-bottom: 1px solid var(--border);
 }
-.rs-dlg-title { font-size: 15px; font-weight: 500; }
+.rs-dlg-title { font-size: 15px; font-weight: 500; flex: 1; min-width: 0; margin-right: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rs-dlg-close {
   width: 26px; height: 26px; border: none; background: none; cursor: pointer;
   color: var(--text-tertiary); border-radius: 4px;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .rs-dlg-close:hover { background: var(--table-head); color: var(--text-primary); }
-.rs-dlg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
+.rs-dlg-body {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px;
+  display: flex; flex-direction: column;
+}
 .rs-dlg-foot {
   flex: none; padding: 10px 16px;
   border-top: 1px solid var(--border);
@@ -155,10 +159,6 @@
   margin-bottom: 10px;
 }
 .rs-block-title::before { content: ""; width: 3px; height: 14px; background: var(--primary); border-radius: 1px; }
-.rs-info-row { display: flex; flex-wrap: wrap; gap: 8px 48px; padding: 4px 0 10px; }
-.rs-info-item { display: flex; align-items: center; gap: 4px; font-size: 13px; min-width: 220px; }
-.rs-info-label { color: var(--text-tertiary); }
-.rs-info-value { color: var(--text-primary); }
 
 /* 双栏穿梭布局 */
 .rs-transfer { display: flex; gap: 12px; align-items: stretch; flex: 1; min-height: 0; }
@@ -197,6 +197,7 @@
 .rs-chk {
   width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer;
 }
+.rs-none { color: var(--danger); }
 .rs-note {
   flex: none; padding: 8px 10px;
   font-size: 12px; color: #FA8C16;
@@ -219,6 +220,48 @@
   background: #fff; border-radius: 3px; cursor: pointer; white-space: nowrap;
 }
 .rs-all-btn:hover { background: var(--primary); color: #fff; }
+
+/* ---------- 批量操作条 ---------- */
+.rs-batchbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-white);
+  font-size: 12px; color: var(--text-secondary);
+  flex: none;
+}
+.rs-batchbar .rs-batch-count b { color: var(--primary); font-weight: 600; padding: 0 2px; }
+.rs-batchbar .rs-batch-clear {
+  color: var(--text-tertiary); cursor: pointer; border: none; background: none;
+  font-size: 12px; padding: 0; font-family: inherit;
+}
+.rs-batchbar .rs-batch-clear:hover { color: var(--primary); text-decoration: underline; }
+.rs-batchbar .rs-batch-clear:disabled { color: var(--text-placeholder); cursor: not-allowed; text-decoration: none; }
+.rs-batchbar .rs-batch-link { color: var(--primary); cursor: pointer; }
+.rs-batchbar .rs-batch-link:hover { text-decoration: underline; }
+.rs-batchbar .rs-batch-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.rs-batchbar .btn { height: 28px; padding: 0 12px; font-size: 12px; }
+.rs-batchbar .rs-batch-tag {
+  display: inline-block; padding: 0 6px; height: 18px; line-height: 18px;
+  border-radius: 9px; background: #e6f0ff; color: var(--primary); font-size: 11px;
+}
+
+/* 行勾选列 */
+.rs-table .col-chk { width: 44px; padding-left: 14px; padding-right: 4px; }
+.rs-table .col-chk input, .rs-table th.col-chk input {
+  width: 14px; height: 14px; margin: 0; accent-color: var(--primary); cursor: pointer;
+  vertical-align: -2px;
+}
+/* 批量配置弹窗提示条 */
+.rs-batch-note {
+  display: none;
+  flex: none;
+  font-size: 12px; color: #AD6800; background: #FFFBE6;
+  border: 1px solid #FFE58F; border-radius: 4px;
+  padding: 6px 10px; margin: 0 0 12px;
+  line-height: 1.6;
+}
+.rs-batch-note.show { display: block; }
 </style>
 </head>
 <body>
@@ -298,10 +341,19 @@
               <button class="btn btn-primary" onclick="RS.docSearch()">查询</button>
             </div>
           </div>
+          <div class="rs-batchbar">
+            <span class="rs-batch-count">已选 <b id="doc-sel-count">0</b> 项</span>
+            <button class="rs-batch-clear" id="doc-sel-clear" disabled>清空选择</button>
+            <span id="doc-sel-hint"></span>
+            <div class="rs-batch-acts">
+              <button class="btn btn-primary" id="doc-batch-cfg" disabled>批量配置可使用医生</button>
+            </div>
+          </div>
           <div class="rs-table-wrap">
             <table class="rs-table">
               <thead>
                 <tr>
+                  <th class="col-chk"><input type="checkbox" id="doc-chk-all" title="全选本页"></th>
                   <th style="width:60px">序号</th>
                   <th style="min-width:110px">品牌编码</th>
                   <th style="min-width:160px">药品名称</th>
@@ -340,10 +392,19 @@
               <button class="btn btn-primary" onclick="RS.deptSearch()">查询</button>
             </div>
           </div>
+          <div class="rs-batchbar">
+            <span class="rs-batch-count">已选 <b id="dept-sel-count">0</b> 项</span>
+            <button class="rs-batch-clear" id="dept-sel-clear" disabled>清空选择</button>
+            <span id="dept-sel-hint"></span>
+            <div class="rs-batch-acts">
+              <button class="btn btn-primary" id="dept-batch-cfg" disabled>批量配置不可使用药品</button>
+            </div>
+          </div>
           <div class="rs-table-wrap">
             <table class="rs-table">
               <thead>
                 <tr>
+                  <th class="col-chk"><input type="checkbox" id="dept-chk-all" title="全选本页"></th>
                   <th style="width:60px">序号</th>
                   <th style="min-width:80px">科室编码</th>
                   <th style="min-width:140px">科室名称</th>
@@ -374,8 +435,7 @@
       </button>
     </div>
     <div class="rs-dlg-body">
-      <div class="rs-block-title">药品信息</div>
-      <div class="rs-info-row" id="dlg-doctor-info"></div>
+      <div class="rs-batch-note" id="dlg-doctor-note"></div>
       <div class="rs-transfer">
         <!-- 左：全院医生信息 -->
         <div class="rs-pane">
@@ -427,7 +487,7 @@
             </table>
           </div>
           <div class="rs-pane-foot"><div class="pager"><div class="rs-pager-wrap" id="dr-pager"></div></div></div>
-          <div class="rs-note">注：列表为空表示所有医生都可使用，列表有值表示只能配置医生可用。</div>
+          <div class="rs-note">注：右侧名单即该药品的可使用医生；全部医生都在右侧表示全部可用，右侧为空表示所有医生都不可用。</div>
         </div>
       </div>
     </div>
@@ -448,8 +508,7 @@
       </button>
     </div>
     <div class="rs-dlg-body">
-      <div class="rs-block-title">科室信息</div>
-      <div class="rs-info-row" id="dlg-drug-info"></div>
+      <div class="rs-batch-note" id="dlg-drug-note"></div>
       <div class="rs-transfer">
         <!-- 左：所有药品列表 -->
         <div class="rs-pane">
@@ -643,16 +702,33 @@
   })();
 
   /* ---------- 配置状态（原型内存态） ---------- */
-  var drugCfg = {};   /* 品牌编码 -> [医生姓名]；空数组 = 全部医生可用 */
+  /* 品牌编码 -> 可用医生名单。
+   * 未配置 / 含 ALL_DOCS = 全部医生可用
+   * 显式名单 = 只有名单内医生可用；空数组 = 全部医生都不可用
+   */
+  var drugCfg = {};
+  var ALL_DOCS = "__ALL__";
+  function docCfgIsAll(arr) { return !arr || arr.indexOf(ALL_DOCS) >= 0; }
+  function docCfgNames(arr) { return docCfgIsAll(arr) ? DOCTORS.slice() : arr.slice(); }
+  function docCfgSig(code) {
+    var a = drugCfg[code];
+    return docCfgIsAll(a) ? ALL_DOCS : (a || []).join("|");
+  }
+  function docCfgStore(code, names) {
+    drugCfg[code] = (names.length === DOCTORS.length) ? [ALL_DOCS] : names.slice();
+  }
+
   var deptCfg = {};   /* 科室编码 -> [{id,kind,name,spec}]；空数组 = 全部药品可用 */
   drugCfg["1010100101"] = ["许斌", "严恒清", "徐东升"];
+  /* 演示：全部医生都不可用的药品（右侧名单为空） */
+  drugCfg[DRUG_ROWS[1].code] = [];
   deptCfg["004"] = [{ id: "ban1", kind: "西药", name: "注射用阿洛西林钠", spec: "2.0g/瓶" }];
 
   /* ---------- 列表状态 ---------- */
   var ST = {
     tab: "doc",
-    docPage: 1, docSize: 18, docFiltered: [],
-    deptPage: 1, deptSize: 18, deptFiltered: [],
+    docPage: 1, docSize: 18, docFiltered: [], docSel: {},
+    deptPage: 1, deptSize: 18, deptFiltered: [], deptSel: {},
     dlg: null /* 当前弹窗状态 */
   };
 
@@ -741,6 +817,10 @@
       var hitTag = !wantTags.length || (d.tags || []).some(function (t) { return wantTags.indexOf(t) > -1; });
       return hitKw && hitKind && hitTag;
     });
+    /* 过滤条件变化后，剔除已不在结果集中的勾选项 */
+    var keep = {};
+    ST.docFiltered.forEach(function (d) { if (ST.docSel[d.code]) keep[d.code] = 1; });
+    ST.docSel = keep;
     ST.docPage = 1;
     renderDocTable();
   };
@@ -753,10 +833,13 @@
     RS.docSearch();
   };
 
-  function docAllowedText(d) {
+  function docAllowedInfo(d) {
     var arr = drugCfg[d.code];
-    return (arr && arr.length) ? arr.join("、") : "全部";
+    if (docCfgIsAll(arr)) return { text: "全部", none: false };
+    if (!arr.length) return { text: "全部医生均不可用", none: true };
+    return { text: arr.join("、"), none: false };
   }
+  function docAllowedText(d) { return docAllowedInfo(d).text; }
 
   /* 特殊属性小标签 */
   function tagBadges(d) {
@@ -770,16 +853,19 @@
     var rows = pageSlice(ST.docFiltered, ST.docPage, ST.docSize);
     var html = "";
     if (!rows.length) {
-      html = '<tr><td colspan="7" class="table-empty">暂无数据</td></tr>';
+      html = '<tr><td colspan="8" class="table-empty">暂无数据</td></tr>';
     } else {
       rows.forEach(function (d, i) {
+        var allow = docAllowedInfo(d);
+        var allowHtml = allow.none ? '<span class="rs-none">' + esc(allow.text) + '</span>' : esc(allow.text);
         html += '<tr>'
+          + '<td class="col-chk"><input type="checkbox" data-dchk="' + esc(d.code) + '"' + (ST.docSel[d.code] ? " checked" : "") + '></td>'
           + '<td class="col-num">' + ((ST.docPage - 1) * ST.docSize + i + 1) + '</td>'
           + '<td>' + esc(d.code) + '</td>'
           + '<td title="' + esc(d.name) + '">' + esc(d.name) + tagBadges(d) + '</td>'
           + '<td>' + esc(d.kind) + '</td>'
           + '<td>' + esc(d.spec) + '</td>'
-          + '<td title="' + esc(docAllowedText(d)) + '">' + esc(docAllowedText(d)) + '</td>'
+          + '<td title="' + esc(allow.text) + '">' + allowHtml + '</td>'
           + '<td><span class="rs-link" data-cfg="' + esc(d.code) + '">配置</span></td>'
           + '</tr>';
       });
@@ -788,6 +874,7 @@
     renderPager($("doc-pager"), ST.docFiltered.length, ST.docPage, ST.docSize,
       function (n) { ST.docPage = n; renderDocTable(); },
       function (s) { ST.docSize = s; ST.docPage = 1; renderDocTable(); });
+    syncDocBatch();
   }
 
   $("doc-tbody").addEventListener("click", function (e) {
@@ -796,6 +883,62 @@
     var code = link.getAttribute("data-cfg");
     var drug = DRUG_ROWS.filter(function (d) { return d.code === code; })[0];
     if (drug) RS.openDoctorDialog(drug);
+  });
+
+  /* ---------- Tab1：批量选择 ---------- */
+  function selCount(obj) { return Object.keys(obj).length; }
+
+  function syncDocBatch() {
+    var n = selCount(ST.docSel);
+    $("doc-sel-count").textContent = n;
+    $("doc-sel-clear").disabled = n === 0;
+    $("doc-batch-cfg").disabled = n === 0;
+
+    var total = ST.docFiltered.length;
+    var pageRows = pageSlice(ST.docFiltered, ST.docPage, ST.docSize);
+    var pageSel = pageRows.filter(function (d) { return ST.docSel[d.code]; }).length;
+
+    var head = $("doc-chk-all");
+    head.checked = pageRows.length > 0 && pageSel === pageRows.length;
+    head.indeterminate = pageSel > 0 && pageSel < pageRows.length;
+
+    var hint = $("doc-sel-hint");
+    if (n === 0) hint.innerHTML = "";
+    else if (n >= total) hint.innerHTML = '<span class="rs-batch-tag">已全选当前查询结果</span>';
+    else hint.innerHTML = '<span class="rs-batch-link" data-selall="doc">跨页全选全部 ' + total + ' 项</span>';
+  }
+
+  $("doc-tbody").addEventListener("change", function (e) {
+    var c = e.target.closest("[data-dchk]");
+    if (!c) return;
+    var code = c.getAttribute("data-dchk");
+    if (c.checked) ST.docSel[code] = 1; else delete ST.docSel[code];
+    syncDocBatch();
+  });
+
+  $("doc-chk-all").addEventListener("change", function () {
+    var on = this.checked;
+    pageSlice(ST.docFiltered, ST.docPage, ST.docSize).forEach(function (d) {
+      if (on) ST.docSel[d.code] = 1; else delete ST.docSel[d.code];
+    });
+    renderDocTable();
+  });
+
+  $("doc-sel-hint").addEventListener("click", function (e) {
+    if (!e.target.closest("[data-selall]")) return;
+    ST.docFiltered.forEach(function (d) { ST.docSel[d.code] = 1; });
+    renderDocTable();
+  });
+
+  $("doc-sel-clear").addEventListener("click", function () {
+    ST.docSel = {};
+    renderDocTable();
+  });
+
+  $("doc-batch-cfg").addEventListener("click", function () {
+    var drugs = ST.docFiltered.filter(function (d) { return ST.docSel[d.code]; });
+    if (!drugs.length) { RS.toast("请先勾选需要配置的药品"); return; }
+    RS.openBatchDoctorDialog(drugs);
   });
 
   /* ---------- Tab2：限制药品使用 ---------- */
@@ -813,6 +956,9 @@
       var hitKind = !kind || d.type === kind;
       return hitKw && hitKind;
     });
+    var keep = {};
+    ST.deptFiltered.forEach(function (d) { if (ST.deptSel[d.code]) keep[d.code] = 1; });
+    ST.deptSel = keep;
     ST.deptPage = 1;
     renderDeptTable();
   };
@@ -826,11 +972,12 @@
     var rows = pageSlice(ST.deptFiltered, ST.deptPage, ST.deptSize);
     var html = "";
     if (!rows.length) {
-      html = '<tr><td colspan="6" class="table-empty">暂无数据</td></tr>';
+      html = '<tr><td colspan="7" class="table-empty">暂无数据</td></tr>';
     } else {
       rows.forEach(function (d, i) {
         var ban = deptBanText(d);
         html += '<tr>'
+          + '<td class="col-chk"><input type="checkbox" data-pchk="' + esc(d.code) + '"' + (ST.deptSel[d.code] ? " checked" : "") + '></td>'
           + '<td class="col-num">' + ((ST.deptPage - 1) * ST.deptSize + i + 1) + '</td>'
           + '<td>' + esc(d.code) + '</td>'
           + '<td>' + esc(d.name) + '</td>'
@@ -844,6 +991,7 @@
     renderPager($("dept-pager"), ST.deptFiltered.length, ST.deptPage, ST.deptSize,
       function (n) { ST.deptPage = n; renderDeptTable(); },
       function (s) { ST.deptSize = s; ST.deptPage = 1; renderDeptTable(); });
+    syncDeptBatch();
   }
 
   $("dept-tbody").addEventListener("click", function (e) {
@@ -852,6 +1000,60 @@
     var code = link.getAttribute("data-cfg");
     var dept = DEPTS.filter(function (d) { return d.code === code; })[0];
     if (dept) RS.openDrugDialog(dept);
+  });
+
+  /* ---------- Tab2：批量选择 ---------- */
+  function syncDeptBatch() {
+    var n = selCount(ST.deptSel);
+    $("dept-sel-count").textContent = n;
+    $("dept-sel-clear").disabled = n === 0;
+    $("dept-batch-cfg").disabled = n === 0;
+
+    var total = ST.deptFiltered.length;
+    var pageRows = pageSlice(ST.deptFiltered, ST.deptPage, ST.deptSize);
+    var pageSel = pageRows.filter(function (d) { return ST.deptSel[d.code]; }).length;
+
+    var head = $("dept-chk-all");
+    head.checked = pageRows.length > 0 && pageSel === pageRows.length;
+    head.indeterminate = pageSel > 0 && pageSel < pageRows.length;
+
+    var hint = $("dept-sel-hint");
+    if (n === 0) hint.innerHTML = "";
+    else if (n >= total) hint.innerHTML = '<span class="rs-batch-tag">已全选当前查询结果</span>';
+    else hint.innerHTML = '<span class="rs-batch-link" data-selall="dept">跨页全选全部 ' + total + ' 项</span>';
+  }
+
+  $("dept-tbody").addEventListener("change", function (e) {
+    var c = e.target.closest("[data-pchk]");
+    if (!c) return;
+    var code = c.getAttribute("data-pchk");
+    if (c.checked) ST.deptSel[code] = 1; else delete ST.deptSel[code];
+    syncDeptBatch();
+  });
+
+  $("dept-chk-all").addEventListener("change", function () {
+    var on = this.checked;
+    pageSlice(ST.deptFiltered, ST.deptPage, ST.deptSize).forEach(function (d) {
+      if (on) ST.deptSel[d.code] = 1; else delete ST.deptSel[d.code];
+    });
+    renderDeptTable();
+  });
+
+  $("dept-sel-hint").addEventListener("click", function (e) {
+    if (!e.target.closest("[data-selall]")) return;
+    ST.deptFiltered.forEach(function (d) { ST.deptSel[d.code] = 1; });
+    renderDeptTable();
+  });
+
+  $("dept-sel-clear").addEventListener("click", function () {
+    ST.deptSel = {};
+    renderDeptTable();
+  });
+
+  $("dept-batch-cfg").addEventListener("click", function () {
+    var depts = ST.deptFiltered.filter(function (d) { return ST.deptSel[d.code]; });
+    if (!depts.length) { RS.toast("请先勾选需要配置的科室"); return; }
+    RS.openBatchDrugDialog(depts);
   });
 
   /* ---------- 弹窗通用 ---------- */
@@ -879,27 +1081,52 @@
   }
 
   /* ---------- 医生配置弹窗 ---------- */
+  function sameConfig(codes, getter) {
+    var first = JSON.stringify(getter(codes[0]));
+    return codes.every(function (c) { return JSON.stringify(getter(c)) === first; });
+  }
+
   RS.openDoctorDialog = function (drug) {
-    var cur = (drugCfg[drug.code] || []).slice();
-    ST.dlg = { type: "doctor", drug: drug, assigned: cur,
+    /* 右侧名单 = 实际可用医生；“全部”会展开为全部医生，空 = 全部不可用 */
+    var cur = docCfgNames(drugCfg[drug.code]);
+    ST.dlg = { type: "doctor", mode: "single", drug: drug, assigned: cur,
       l: { kw: "", page: 1, size: 18, checked: {} },
       r: { kw: "", page: 1, size: 18, checked: {} } };
 
-    $("dlg-doctor-info").innerHTML =
-      rsInfo("品名编码", drug.code) +
-      rsInfo("药品名称", drug.name) +
-      rsInfo("药品规格", drug.spec) +
-      rsInfo("药品种类", drug.kind);
+    $("dlg-doctor-title").textContent = "配置可使用医生 · " + drug.name;
+    $("dlg-doctor-note").classList.remove("show");
 
     $("dl-kw").value = ""; $("dr-kw").value = "";
     $("dlg-doctor").classList.add("show");
     renderDoctorPanes();
   };
 
-  function rsInfo(label, value) {
-    return '<div class="rs-info-item"><span class="rs-info-label">' + label + '：</span>' +
-      '<span class="rs-info-value">' + esc(value) + '</span></div>';
-  }
+  /* 批量：为多个药品统一配置可使用医生 */
+  RS.openBatchDoctorDialog = function (drugs) {
+    var codes = drugs.map(function (d) { return d.code; });
+    var same = sameConfig(codes, docCfgSig);
+    /* 配置不一致时，带入第 1 个药品的名单作为初始值，避免出现“全部不可用”的误操作 */
+    var cur = docCfgNames(drugCfg[codes[0]]);
+
+    ST.dlg = { type: "doctor", mode: "batch", drugs: drugs, assigned: cur,
+      l: { kw: "", page: 1, size: 18, checked: {} },
+      r: { kw: "", page: 1, size: 18, checked: {} } };
+
+    $("dlg-doctor-title").textContent = "批量配置可使用医生 · 已选 " + drugs.length + " 个药品";
+
+    var note = $("dlg-doctor-note");
+    if (same) {
+      note.classList.remove("show");
+      note.innerHTML = "";
+    } else {
+      note.innerHTML = "所选 " + drugs.length + " 个药品当前的可使用医生配置不一致，已带入第 1 个药品（" + drugs[0].name + "）的名单作为初始值；保存后将统一为本次配置。右侧为空表示所有医生都不可用。";
+      note.classList.add("show");
+    }
+
+    $("dl-kw").value = ""; $("dr-kw").value = "";
+    $("dlg-doctor").classList.add("show");
+    renderDoctorPanes();
+  };
 
   function toDoctorObjs(names) {
     return names.map(function (n, i) { return { id: "doc-" + n, kind: "", name: n, spec: "" }; });
@@ -943,8 +1170,8 @@
       function (n) { dlg.r.page = n; renderDoctorPanes(); },
       function (s) { dlg.r.size = s; dlg.r.page = 1; renderDoctorPanes(); }, { simple: true });
 
-    $("dl-chk-all").checked = false;
-    $("dr-chk-all").checked = false;
+    syncAllBox("dl-chk-all", "dl-tbody");
+    syncAllBox("dr-chk-all", "dr-tbody");
   }
 
   $("dl-tbody").addEventListener("change", function (e) {
@@ -952,6 +1179,7 @@
     if (!c) return;
     if (c.checked) ST.dlg.l.checked[c.getAttribute("data-lid")] = 1;
     else delete ST.dlg.l.checked[c.getAttribute("data-lid")];
+    syncAllBox("dl-chk-all", "dl-tbody");
   });
   $("dr-tbody").addEventListener("change", function (e) {
     var c = e.target.closest("[data-rid]");
@@ -959,6 +1187,7 @@
     var n = c.getAttribute("data-rid");
     if (c.checked) ST.dlg.r.checked[n] = 1;
     else delete ST.dlg.r.checked[n];
+    syncAllBox("dr-chk-all", "dr-tbody");
   });
 
   RS.docCheckAll = function (side, input) {
@@ -978,6 +1207,7 @@
         if (input.checked) dlg.r.checked[n] = 1; else delete dlg.r.checked[n];
       });
     }
+    syncAllBox(side + "-chk-all", side + "-tbody");
   };
 
   function checkedLeftNames() {
@@ -1033,7 +1263,16 @@
 
   RS.docSave = function () {
     var dlg = ST.dlg;
-    drugCfg[dlg.drug.code] = dlg.assigned.slice();
+    if (dlg.mode === "batch") {
+      var n = dlg.drugs.length;
+      dlg.drugs.forEach(function (d) { docCfgStore(d.code, dlg.assigned); });
+      ST.docSel = {};
+      RS.closeDialog("dlg-doctor");
+      renderDocTable();
+      RS.toast("已批量配置 " + n + " 个药品的可使用医生");
+      return;
+    }
+    docCfgStore(dlg.drug.code, dlg.assigned);
     RS.closeDialog("dlg-doctor");
     renderDocTable();
     RS.toast("配置已保存（原型演示）");
@@ -1042,14 +1281,40 @@
   /* ---------- 药品配置弹窗 ---------- */
   RS.openDrugDialog = function (dept) {
     var cur = (deptCfg[dept.code] || []).slice();
-    ST.dlg = { type: "drug", dept: dept, banned: cur,
+    ST.dlg = { type: "drug", mode: "single", dept: dept, banned: cur,
       l: { kw: "", kind: "", page: 1, size: 18, checked: {} },
       r: { kw: "", kind: "", page: 1, size: 18, checked: {} } };
 
-    $("dlg-drug-info").innerHTML =
-      rsInfo("科室编码", dept.code) +
-      rsInfo("科室名称", dept.name) +
-      rsInfo("科室种类", dept.type);
+    $("dlg-drug-title").textContent = "配置不可使用药品 · " + dept.name;
+    $("dlg-drug-note").classList.remove("show");
+
+    $("pl-kw").value = ""; $("pl-kind").value = "";
+    $("pr-kw").value = ""; $("pr-kind").value = "";
+    $("dlg-drug").classList.add("show");
+    renderDrugPanes();
+  };
+
+  /* 批量：为多个科室统一配置不可使用药品 */
+  RS.openBatchDrugDialog = function (depts) {
+    var codes = depts.map(function (d) { return d.code; });
+    var sig = function (c) { return (deptCfg[c] || []).map(function (x) { return x.id; }).sort(); };
+    var same = sameConfig(codes, sig);
+    var cur = same ? (deptCfg[codes[0]] || []).map(function (x) { return Object.assign({}, x); }) : [];
+
+    ST.dlg = { type: "drug", mode: "batch", depts: depts, banned: cur,
+      l: { kw: "", kind: "", page: 1, size: 18, checked: {} },
+      r: { kw: "", kind: "", page: 1, size: 18, checked: {} } };
+
+    $("dlg-drug-title").textContent = "批量配置不可使用药品 · 已选 " + depts.length + " 个科室";
+
+    var note = $("dlg-drug-note");
+    if (same) {
+      note.classList.remove("show");
+      note.innerHTML = "";
+    } else {
+      note.innerHTML = "所选 " + depts.length + " 个科室当前的不可使用药品配置不一致，保存后将统一设置为本次提交的药品清单；右侧留空表示所选科室均可使用全部药品。";
+      note.classList.add("show");
+    }
 
     $("pl-kw").value = ""; $("pl-kind").value = "";
     $("pr-kw").value = ""; $("pr-kind").value = "";
@@ -1080,7 +1345,7 @@
     if (!lRows.length) html = '<tr><td colspan="5" class="table-empty">暂无数据</td></tr>';
     else lRows.forEach(function (d, i) {
       html += '<tr>'
-        + '<td><input type="checkbox" class="rs-chk" data-lid="' + esc(d.id) + '"' + (dlg.l.checked[d.id] ? " checked" : "") + '></td>'
+        + '<td><input type="checkbox" class="rs-chk" data-plid="' + esc(d.id) + '"' + (dlg.l.checked[d.id] ? " checked" : "") + '></td>'
         + '<td class="col-num">' + ((dlg.l.page - 1) * dlg.l.size + i + 1) + '</td>'
         + '<td>' + esc(d.kind) + '</td>'
         + '<td>' + esc(d.name) + '</td>'
@@ -1096,7 +1361,7 @@
     if (!rRows.length) html = '<tr><td colspan="5" class="table-empty">暂无数据</td></tr>';
     else rRows.forEach(function (d, i) {
       html += '<tr>'
-        + '<td><input type="checkbox" class="rs-chk" data-rid="' + esc(d.id) + '"' + (dlg.r.checked[d.id] ? " checked" : "") + '></td>'
+        + '<td><input type="checkbox" class="rs-chk" data-prid="' + esc(d.id) + '"' + (dlg.r.checked[d.id] ? " checked" : "") + '></td>'
         + '<td class="col-num">' + ((dlg.r.page - 1) * dlg.r.size + i + 1) + '</td>'
         + '<td>' + esc(d.kind) + '</td>'
         + '<td>' + esc(d.name) + '</td>'
@@ -1107,28 +1372,42 @@
       function (n) { dlg.r.page = n; renderDrugPanes(); },
       function (s) { dlg.r.size = s; dlg.r.page = 1; renderDrugPanes(); }, { simple: true });
 
-    $("pl-chk-all").checked = false;
-    $("pr-chk-all").checked = false;
+    syncAllBox("pl-chk-all", "pl-tbody");
+    syncAllBox("pr-chk-all", "pr-tbody");
   }
+
+  /* 表格头勾选框与当前页行勾选同步（含半选态） */
+  function syncAllBox(headId, tbodyId) {
+    var boxes = Array.prototype.slice.call($(tbodyId).querySelectorAll("input.rs-chk"));
+    var on = boxes.filter(function (b) { return b.checked; }).length;
+    var h = $(headId);
+    if (!h) return;
+    h.checked = boxes.length > 0 && on === boxes.length;
+    h.indeterminate = on > 0 && on < boxes.length;
+  }
+  function paneState(side) { return side === "pl" ? ST.dlg.l : ST.dlg.r; }
 
   ["pl", "pr"].forEach(function (side) {
     $(side + "-tbody").addEventListener("change", function (e) {
-      var c = e.target.closest("[data-" + side + "id]");
+      var c = e.target.closest("input.rs-chk");
       if (!c) return;
       var id = c.getAttribute("data-" + side + "id");
-      if (c.checked) ST.dlg[side].checked[id] = 1;
-      else delete ST.dlg[side].checked[id];
+      if (!id) return;
+      var st = paneState(side);
+      if (c.checked) st.checked[id] = 1; else delete st.checked[id];
+      syncAllBox(side + "-chk-all", side + "-tbody");
     });
   });
 
   RS.drugCheckAll = function (side, input) {
-    var sel = side === "pl" ? "[data-plid]" : "[data-prid]";
-    Array.prototype.slice.call($(side + "-tbody").querySelectorAll(sel)).forEach(function (c) {
+    var st = paneState(side);
+    Array.prototype.slice.call($(side + "-tbody").querySelectorAll("input.rs-chk")).forEach(function (c) {
       c.checked = input.checked;
       var id = c.getAttribute("data-" + side + "id");
-      if (input.checked) ST.dlg[side].checked[id] = 1;
-      else delete ST.dlg[side].checked[id];
+      if (!id) return;
+      if (input.checked) st.checked[id] = 1; else delete st.checked[id];
     });
+    syncAllBox(side + "-chk-all", side + "-tbody");
   };
 
   RS.drugMove = function (dir) {
@@ -1186,6 +1465,15 @@
 
   RS.drugSave = function () {
     var dlg = ST.dlg;
+    if (dlg.mode === "batch") {
+      var n = dlg.depts.length;
+      dlg.depts.forEach(function (d) { deptCfg[d.code] = dlg.banned.map(function (x) { return Object.assign({}, x); }); });
+      ST.deptSel = {};
+      RS.closeDialog("dlg-drug");
+      renderDeptTable();
+      RS.toast("已批量配置 " + n + " 个科室的不可使用药品");
+      return;
+    }
     deptCfg[dlg.dept.code] = dlg.banned.slice();
     RS.closeDialog("dlg-drug");
     renderDeptTable();

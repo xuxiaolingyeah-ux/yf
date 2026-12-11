@@ -19,6 +19,10 @@
 .hc-page-config { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; margin-bottom: 12px; background: var(--bg-white); border-radius: var(--radius-lg); box-shadow: 0 1px 2px rgba(0,0,0,.04); font-size: 12px; color: var(--text-secondary); line-height: 1.8; }
 .hc-page-config b { color: var(--text-primary); font-weight: 500; }
 .hc-tip { font-size: 12px; color: var(--text-tertiary); line-height: 1.7; background: var(--bg-page); border-radius: 6px; padding: 8px 10px; margin-top: 14px; }
+.hc-notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; margin-bottom: 12px; background: var(--primary-lighter); border: 1px solid var(--border-light); border-radius: var(--radius-lg); font-size: 12px; color: var(--text-secondary); line-height: 1.8; }
+.hc-notice svg { flex: none; margin-top: 3px; color: var(--primary-dark); }
+.hc-notice b { color: var(--text-primary); font-weight: 500; }
+.hc-tag-default { display: inline-block; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 9px; background: var(--primary-lighter); color: var(--primary-dark); vertical-align: middle; margin-left: 4px; }
 
 /* ===== 右侧抽屉（dw- 前缀） ===== */
 .dw-mask { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90; }
@@ -103,7 +107,12 @@
     <div class="page" id="viewList">
       <div class="page-head">
         <div class="page-head-left"><h1 class="page-title">HIS 对接配置</h1></div>
-        <div class="page-acts"><button class="btn btn-primary" id="btnAddOrg">新增对接配置</button></div>
+        <div class="page-acts"><button class="btn btn-primary" id="btnAddOrg">新增机构专属配置</button></div>
+      </div>
+
+      <div class="hc-notice">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.1"/></svg>
+        <div>系统内置两条<b>默认配置</b>：<b>页面对接默认配置</b> 与 <b>接口对接默认配置</b>，分别包含该方式下的标准接口。无特殊需要的机构<b>直接沿用默认配置</b>，无需单独配置；仅当机构的接口地址、鉴权或报文有特殊要求时，才需新增一条<b>机构专属配置</b>。默认配置中的接口维护后，对所有沿用默认配置的机构生效。</div>
       </div>
 
       <div class="hc-query">
@@ -123,10 +132,10 @@
         <div class="mf-table-wrap" style="padding:14px 16px 16px;">
           <table class="data-table">
             <colgroup>
-              <col><col style="width:130px"><col style="width:140px"><col style="width:130px">
+              <col><col style="width:130px"><col style="width:150px"><col style="width:140px"><col style="width:150px">
             </colgroup>
             <thead>
-              <tr><th>机构</th><th>对接方式</th><th>创建时间</th><th>操作</th></tr>
+              <tr><th>配置名称</th><th>对接方式</th><th>类型</th><th>创建时间</th><th>操作</th></tr>
             </thead>
             <tbody id="orgBody"></tbody>
           </table>
@@ -261,7 +270,7 @@
   /* ================= 数据 =================
      机构记录：{ id, org, mode, ifaces:[], createdAt }（页面对接的嵌入页面地址由医共体统一固定，不再维护）
      接口记录：{ id, key, name, direction, url, header, ok, lastSync, createdAt, custom } */
-  var DATA_KEY = "HIS_CFG_V10";
+  var DATA_KEY = "HIS_CFG_V11";
   var HDR_WN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ3bmlmeC0wMDEiLCJleHAiOjE3OTA3MzQ0MDB9.3Xk9pQ2vR7mZwA8sLc1eFjHb5nY0uT6dI4gOaKqVx2E";
   var HDR_DH = "dh_tk_9f27c8a4b6e1d305882f4c0a7d93be56";
   var HDR_KS = "ks_tk_88d2f1a9c407be65d2381f0e47a9c5b2";
@@ -275,35 +284,31 @@
       lastSync: lastSync, createdAt: createdAt, custom: false
     };
   }
+  /* 默认配置：每种对接方式一条，包含该方式下的全部标准接口。
+     无特殊需要的机构直接沿用，无需单独建档；仅特殊机构才新增专属配置。 */
+  var DEFAULT_URL = {
+    rxSync: "http://his.example.com:8080/his/rx/sync",
+    rxStatusUpdate: "http://his.example.com:8080/his/rx/status",
+    dispenseSync: "http://his.example.com:8080/his/dispense/sync",
+    dispenseStatusUpdate: "http://his.example.com:8080/his/dispense/status",
+    returnSync: "http://his.example.com:8080/his/return/sync",
+    paymentStatusUpdate: "http://his.example.com:8080/callback/his/payment/status",
+    visitInfoPush: "http://his.example.com:8080/callback/his/visit/info",
+    drugStockQuery: "http://his.example.com:8080/api/drug/stock"
+  };
+  function defaultIfaces(mode, prefix, createdAt, lastSync) {
+    return MODES[mode].ifaces.map(function (d, i) {
+      return mkIface(prefix + i, mode, d.key, DEFAULT_URL[d.key] || "http://his.example.com:8080/", HDR_BASE, true, createdAt, lastSync);
+    });
+  }
   function seed() {
     return [
-      { id: 1, org: "城东社区卫生服务中心", mode: "page",
-        createdAt: "2026-10-28 10:23",
-        ifaces: [
-          mkIface(101, "page", "rxSync", "http://10.0.8.11:8080/his/rx/sync", HDR_WN, true, "2026-10-28 10:25", "今天 18:02"),
-          mkIface(102, "page", "rxStatusUpdate", "http://10.0.8.11:8080/his/rx/status", HDR_WN, true, "2026-10-28 10:28", "今天 18:02"),
-          mkIface(103, "page", "dispenseSync", "http://10.0.8.11:8080/his/dispense/sync", HDR_WN, true, "2026-10-28 10:31", "今天 17:45"),
-          mkIface(104, "page", "dispenseStatusUpdate", "http://10.0.8.11:8080/his/dispense/status", HDR_WN, true, "2026-10-28 10:33", "今天 17:45"),
-          mkIface(105, "page", "paymentStatusUpdate", "http://10.8.1.20:8080/callback/his/payment/status", "cb_tk_cd_pay_83a1", true, "2026-11-02 15:47", "今天 18:05"),
-          mkIface(106, "page", "visitInfoPush", "http://10.8.1.20:8080/callback/his/visit/info", "cb_tk_cd_visit_42f7", true, "2026-11-02 15:49", "今天 18:05")
-        ] },
-      { id: 2, org: "城西卫生院", mode: "api",
-        createdAt: "2026-11-05 09:12",
-        ifaces: [
-          mkIface(201, "api", "drugStockQuery", "http://10.2.6.18:9000/api/drug/stock", HDR_DH, true, "2026-11-05 09:15", "今天 17:46"),
-          { id: 202, key: "custom_purchase_plan", name: "药品采购计划查询", direction: "out", url: "http://10.2.6.18:9000/api/purchase/plan", header: HDR_DH, ok: true, lastSync: "今天 17:46", createdAt: "2026-11-12 11:08", custom: true }
-        ] },
-      { id: 3, org: "滨江卫生院", mode: "api",
-        createdAt: "2026-11-10 11:05",
-        ifaces: [
-          mkIface(301, "api", "drugStockQuery", "http://10.3.4.21:7001/ws/drug/stock", HDR_KS, false, "2026-11-10 11:08", "昨天 22:10")
-        ] },
-      { id: 4, org: "青河村卫生室", mode: "page",
-        createdAt: "2026-11-09 14:31",
-        ifaces: [
-          mkIface(401, "page", "rxSync", "http://10.2.6.19:8080/basehis/rx/sync", HDR_BASE, true, "2026-11-09 14:33", "今天 18:00"),
-          mkIface(402, "page", "paymentStatusUpdate", "http://10.8.1.20:8080/callback/his/payment/status", "cb_tk_qh_pay_61bd", true, "2026-11-14 10:22", "今天 18:00")
-        ] }
+      { id: 1, org: "页面对接默认配置", mode: "page", isDefault: true,
+        createdAt: "2026-10-20 09:00",
+        ifaces: defaultIfaces("page", 100, "2026-10-20 09:05", "今天 18:02") },
+      { id: 2, org: "接口对接默认配置", mode: "api", isDefault: true,
+        createdAt: "2026-10-20 09:00",
+        ifaces: defaultIfaces("api", 200, "2026-10-20 09:08", "今天 17:46") }
     ];
   }
 
@@ -349,16 +354,22 @@
     if (!rows.length) {
       var msg = (FLT.org || FLT.mode || FLT.from || FLT.to)
         ? "没有符合条件的对接配置，可调整查询条件后重新查询"
-        : "暂无对接配置，点击右上角「新增对接配置」开始配置";
-      $("orgBody").innerHTML = '<tr><td colspan="4" class="table-empty">' + msg + "</td></tr>";
+        : "暂无对接配置，点击右上角「新增机构专属配置」开始配置";
+      $("orgBody").innerHTML = '<tr><td colspan="5" class="table-empty">' + msg + "</td></tr>";
       return;
     }
     $("orgBody").innerHTML = rows.map(function (r) {
-      var acts = '<button class="link-btn" data-act="edit" data-id="' + r.id + '">编辑</button>'
-        + '<button class="link-btn is-danger" data-act="del" data-id="' + r.id + '">删除</button>';
+      var isDef = !!r.isDefault;
+      var nameCell = esc(r.org) + (isDef ? '<span class="hc-tag-default">默认</span>' : "");
+      var typeCell = isDef
+        ? '<span class="hc-mode page">系统默认 · 全机构共用</span>'
+        : '<span class="hc-mode api">机构专属</span>';
+      var acts = '<button class="link-btn" data-act="edit" data-id="' + r.id + '">编辑</button>';
+      if (!isDef) acts += '<button class="link-btn is-danger" data-act="del" data-id="' + r.id + '">删除</button>';
       return "<tr>"
-        + "<td>" + esc(r.org) + "</td>"
+        + "<td>" + nameCell + "</td>"
         + '<td><span class="hc-mode ' + (r.mode === "page" ? "page" : "api") + '">' + MODES[r.mode].label + "</span></td>"
+        + "<td>" + typeCell + "</td>"
         + '<td><span class="hc-time">' + esc(r.createdAt || "—") + "</span></td>"
         + '<td><div class="mf-acts">' + acts + "</div></td>"
         + "</tr>";
@@ -367,13 +378,19 @@
 
   /* ================= 第二页：接口列表 ================= */
   function renderPageConfig(rec) {
+    if (rec.isDefault) {
+      $("pageConfigBox").innerHTML = '<div class="hc-page-config"><div>这是 <b>' + MODES[rec.mode].label
+        + '默认配置</b>，其下接口为<b>标准默认接口</b>，所有未单独配置的机构直接沿用。此处维护的接口地址、鉴权及状态将同步作用于所有沿用默认配置的机构。</div>'
+        + '<span class="hc-mode page">系统默认 · 全机构共用</span></div>';
+      return;
+    }
     if (rec.mode !== "page") {
-      $("pageConfigBox").innerHTML = '<div class="hc-page-config"><div>当前机构为<b>接口对接</b>，不做页面嵌入，仅配置接口层 URL 与 Header。</div>'
+      $("pageConfigBox").innerHTML = '<div class="hc-page-config"><div>该机构为<b>接口对接</b>专属配置，仅在默认配置无法满足其特殊要求时使用。</div>'
         + '<button class="btn btn-sm" data-page-edit="1">编辑对接信息</button></div>';
       return;
     }
     /* 页面对接：嵌入页面地址由医共体统一提供（各机构一致），无需维护 */
-    $("pageConfigBox").innerHTML = '<div class="hc-page-config"><div>当前机构为<b>页面对接</b>。同一医共体内嵌入页面地址统一固定，由平台侧维护，机构无需在此配置页面 URL 与 Header。</div>'
+    $("pageConfigBox").innerHTML = '<div class="hc-page-config"><div>该机构为<b>页面对接</b>专属配置。同一医共体内嵌入页面地址统一固定，由平台侧维护。</div>'
       + '<button class="btn btn-sm" data-page-edit="1">编辑对接信息</button></div>';
   }
   function renderIfaceTable(rec) {

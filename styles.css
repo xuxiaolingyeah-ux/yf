@@ -3707,6 +3707,8 @@ input, select { font-family: inherit; font-size: inherit; }
   border-bottom: 1px solid var(--border);
 }
 .sa-toolbar .input, .sa-toolbar .select { height: 28px; font-size: 12px; }
+.sa-fi { display: inline-flex; align-items: center; gap: 8px; }
+.sa-lbl { flex: none; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
 .sa-toolbar .btn { height: 28px; padding: 0 12px; font-size: 12px; }
 .sa-kw { width: 240px; }
 .sa-sel { width: 132px; }
@@ -3719,7 +3721,7 @@ input, select { font-family: inherit; font-size: inherit; }
 .sa-toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .sa-picked { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .sa-table-wrap { flex: 1; overflow: auto; min-height: 0; }
-.sa-table { width: 100%; min-width: 1190px; border-collapse: collapse; font-size: 12px; }
+.sa-table { width: 100%; min-width: 1280px; border-collapse: collapse; font-size: 12px; }
 .sa-table thead th {
   position: sticky;
   top: 0;
@@ -3756,6 +3758,7 @@ input, select { font-family: inherit; font-size: inherit; }
 .sa-table .col-vendor { width: 190px; }
 .sa-table .col-approval { width: 100px; }
 .sa-table .col-sup { width: 200px; }
+.sa-table .col-assign { width: 90px; }
 .sa-table .col-time { width: 110px; color: var(--text-secondary); }
 .sa-table .col-ops { width: 90px; }
 .sa-table .check { display: inline-flex; vertical-align: middle; }
@@ -3770,6 +3773,26 @@ input, select { font-family: inherit; font-size: inherit; }
   vertical-align: middle;
 }
 .sa-unassigned { color: var(--text-placeholder); }
+.sa-blk { display: inline-flex; align-items: center; margin-left: 5px; color: var(--danger); vertical-align: middle; cursor: help; }
+.sa-assign { font-size: 12px; }
+/* 全局气泡提示（挂在 body，避免被表格单元格 overflow 裁剪） */
+.ui-tip {
+  position: fixed; z-index: 1000; pointer-events: none;
+  padding: 6px 10px; border-radius: 4px;
+  background: rgba(28, 31, 36, 0.92); color: #fff;
+  font-size: 12px; line-height: 1.4; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0,0,0,.2);
+  opacity: 0; visibility: hidden; transition: opacity .12s;
+}
+.ui-tip.show { opacity: 1; visibility: visible; }
+.ui-tip::after {
+  content: ""; position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%); border: 5px solid transparent;
+  border-top-color: rgba(28, 31, 36, 0.92);
+}
+.sa-assign.st-ok { color: var(--success); }
+.sa-assign.st-none { color: var(--text-placeholder); }
+.sa-assign.st-error { color: var(--danger); font-weight: 500; }
 .sa-danger { color: var(--danger); }
 .sa-danger:hover { color: var(--danger); border-color: var(--danger); }
 .sa-table .col-ops .link-btn + .link-btn { margin-left: 10px; }
@@ -4455,3 +4478,25 @@ body.af-layout .af-body { padding: 12px 20px 20px; }
 .imp-res { font-size: 12px; }
 .imp-res.is-ok { color: var(--success); }
 .imp-res.is-err { color: var(--danger); }
+
+/* ===== 黑名单：企业关联药品数量角标 + 明细弹窗 ===== */
+.mf-bk-item { gap: 10px; }
+.mf-bk-links { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.mf-bk-lnk {
+  border: 1px solid var(--border); background: var(--bg-white);
+  border-radius: 4px; padding: 2px 7px; font-size: 11px;
+  color: var(--text-secondary); cursor: pointer; white-space: nowrap; line-height: 16px;
+}
+.mf-bk-lnk:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-lighter); }
+.mf-bk-lnk b { color: var(--primary); font-weight: 500; margin-left: 2px; }
+.bk-link-modal { width: 780px; max-width: calc(100vw - 40px); }
+.bk-link-table-wrap { max-height: 52vh; overflow: auto; }
+.bk-link-table { min-width: 0; }
+.bk-link-table th, .bk-link-table td { padding: 0 10px; }
+.bk-link-pager {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 6px; padding-top: 14px; font-size: 12px; color: var(--text-secondary);
+}
+.bk-link-total { margin-right: auto; }
+.bk-link-total b { color: var(--text-primary); font-family: var(--font-mono); font-weight: 500; }
+.bk-link-nums { display: inline-flex; gap: 4px; }

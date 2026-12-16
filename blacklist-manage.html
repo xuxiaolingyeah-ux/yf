@@ -4,16 +4,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>黑名单管理 · 中心药房</title>
 <link rel="stylesheet" href="styles.css">
-<style>
-/* 选择企业列表：关联药品数量角标 */
-.mf-bk-linked {
-  display: inline-flex; align-items: center;
-  margin-left: 6px; padding: 0 7px; height: 16px;
-  border-radius: 8px; font-size: 11px;
-  background: #FAEEDA; color: #854F0B;
-  white-space: nowrap;
-}
-</style>
 </head>
 <body class="black-open">
 
@@ -168,6 +158,35 @@
   </div>
 </div>
 
+<!-- ========== 弹窗：关联药品明细 ========== -->
+<div class="modal-mask" id="linkMask">
+  <div class="modal bk-link-modal" id="linkModal">
+    <div class="modal-head">
+      <span class="modal-title" id="linkTitle">关联药品明细</span>
+      <button class="drawer-close" id="linkClose" title="关闭">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="mf-table-wrap bk-link-table-wrap">
+        <table class="data-table mf-table bk-link-table">
+          <colgroup>
+            <col style="width:48px"><col style="width:170px"><col style="width:150px"><col style="width:230px"><col style="width:200px">
+          </colgroup>
+          <thead>
+            <tr><th>序号</th><th>药品名称</th><th>药品规格</th><th>生产企业</th><th>供应商</th></tr>
+          </thead>
+          <tbody id="linkBody"></tbody>
+        </table>
+      </div>
+      <div class="bk-link-pager" id="linkPager"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="linkFootClose">关闭</button>
+    </div>
+  </div>
+</div>
+
 <!-- ========== Toast ========== -->
 <div class="toast" id="toast">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,6 +207,62 @@
   }
 
   var DATA_KEY = "MF_VENDORS_V4";
+
+  /* ============ 关联药品明细（模拟接口数据，自包含） ============
+     每条：药品名称 / 药品规格 / 生产企业 / 供应商 */
+  var DRUG_POOL = [
+    { drug: "阿莫西林胶囊", spec: "0.25g * 24粒/盒", vendor: "华北制药股份有限公司", supplier: "国药控股江苏有限公司" },
+    { drug: "阿莫西林胶囊", spec: "0.5g * 12粒/盒", vendor: "哈药集团制药总厂", supplier: "华润医药商业集团上海有限公司" },
+    { drug: "阿莫西林胶囊", spec: "0.25g * 12粒/盒", vendor: "石药集团中诺药业（石家庄）有限公司", supplier: "九州通医药集团股份有限公司" },
+    { drug: "头孢克肟分散片", spec: "0.1g * 12片/盒", vendor: "上海信谊药厂有限公司", supplier: "上海医药集团股份有限公司" },
+    { drug: "头孢呋辛酯片", spec: "0.125g * 12片/盒", vendor: "山东鲁抗医药股份有限公司", supplier: "江苏亚邦医药商业有限公司" },
+    { drug: "布洛芬缓释胶囊", spec: "0.3g * 20粒/盒", vendor: "石药集团欧意药业有限公司", supplier: "浙江英特药业有限责任公司" },
+    { drug: "布洛芬缓释胶囊", spec: "0.3g * 12粒/盒", vendor: "珠海联邦制药股份有限公司中山分公司", supplier: "南京医药股份有限公司" },
+    { drug: "二甲双胍片", spec: "0.25g * 48片/盒", vendor: "华北制药股份有限公司", supplier: "国药控股江苏有限公司" },
+    { drug: "阿托伐他汀钙片", spec: "10mg * 7片/盒", vendor: "石药集团中诺药业（石家庄）有限公司", supplier: "九州通医药集团股份有限公司" },
+    { drug: "苯磺酸氨氯地平片", spec: "5mg * 28片/盒", vendor: "山东鲁抗医药股份有限公司", supplier: "华润医药商业集团上海有限公司" },
+    { drug: "奥美拉唑肠溶胶囊", spec: "20mg * 14粒/盒", vendor: "上海信谊药厂有限公司", supplier: "上海医药集团股份有限公司" },
+    { drug: "蒙脱石散", spec: "3g * 10袋/盒", vendor: "哈药集团制药总厂", supplier: "江苏亚邦医药商业有限公司" },
+    { drug: "碳酸钙D3片", spec: "0.6g * 60片/瓶", vendor: "石药集团欧意药业有限公司", supplier: "浙江英特药业有限责任公司" },
+    { drug: "维生素C片", spec: "0.1g * 100片/瓶", vendor: "华北制药股份有限公司", supplier: "南京医药股份有限公司" },
+    { drug: "复方氨基酸注射液", spec: "250ml:12.5g/瓶", vendor: "山东鲁抗医药股份有限公司", supplier: "国药控股江苏有限公司" },
+    { drug: "注射用头孢曲松钠", spec: "1.0g/支", vendor: "石药集团中诺药业（石家庄）有限公司", supplier: "九州通医药集团股份有限公司" },
+    { drug: "盐酸左氧氟沙星胶囊", spec: "0.1g * 12粒/盒", vendor: "珠海联邦制药股份有限公司中山分公司", supplier: "华润医药商业集团上海有限公司" },
+    { drug: "谷维素片", spec: "10mg * 100片/瓶", vendor: "上海信谊药厂有限公司", supplier: "上海医药集团股份有限公司" },
+    { drug: "氯雷他定片", spec: "10mg * 6片/盒", vendor: "石药集团欧意药业有限公司", supplier: "江苏亚邦医药商业有限公司" },
+    { drug: "地塞米松磷酸钠注射液", spec: "1ml:5mg/支", vendor: "华北制药股份有限公司", supplier: "浙江英特药业有限责任公司" },
+    { drug: "胰岛素注射液", spec: "10ml:400IU/瓶", vendor: "山东鲁抗医药股份有限公司", supplier: "南京医药股份有限公司" },
+    { drug: "阿奇霉素分散片", spec: "0.25g * 6片/盒", vendor: "石药集团中诺药业（石家庄）有限公司", supplier: "国药控股江苏有限公司" },
+    { drug: "对乙酰氨基酚片", spec: "0.5g * 20片/盒", vendor: "哈药集团制药总厂", supplier: "九州通医药集团股份有限公司" },
+    { drug: "乳酸菌素片", spec: "0.4g * 60片/盒", vendor: "上海信谊药厂有限公司", supplier: "华润医药商业集团上海有限公司" }
+  ];
+
+  /* 以企业 code 稳定派生"关联药品"明细：同一企业每次结果一致 */
+  function hashStr(s) {
+    var h = 0;
+    s = String(s || "");
+    for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
+    return Math.abs(h);
+  }
+  /* 角色：supplier=企业作为供应商；producer=企业作为生产企业 */
+  function linkedDetails(vendor, role) {
+    if (!vendor || !vendor.name) return [];
+    var h = hashStr(vendor.code + "|" + role);
+    var name = vendor.name;
+    var count = 3 + (h % 9);                    // 3~11 条
+    var start = h % DRUG_POOL.length;
+    var out = [];
+    for (var i = 0; i < count; i++) {
+      var src = DRUG_POOL[(start + i) % DRUG_POOL.length];
+      out.push({
+        drug: src.drug,
+        spec: src.spec,
+        vendor: role === "producer" ? name : src.vendor,
+        supplier: role === "supplier" ? name : src.supplier
+      });
+    }
+    return out;
+  }
 
   /* linkedDrugs：该企业当前关联的药品数量（模拟接口数据） */
   var SEED = [
@@ -344,15 +419,66 @@
     }
     box.innerHTML = list.map(function (v) {
       var checked = ST.bk.codes.indexOf(v.code) >= 0;
-      var linked = (typeof v.linkedDrugs === "number" && v.linkedDrugs > 0)
-        ? '<span class="mf-bk-linked">关联药品 ' + v.linkedDrugs + " 个</span>" : "";
+      var nameOk = !!(v.name && v.name.trim());
+      var supCnt = nameOk ? linkedDetails(v, "supplier").length : 0;
+      var proCnt = nameOk ? linkedDetails(v, "producer").length : 0;
+      var linkBtns = nameOk
+        ? '<span class="mf-bk-links">'
+          + '<button type="button" class="mf-bk-lnk" data-link="supplier" data-code="' + esc(v.code) + '">供应商 <b>' + supCnt + '</b></button>'
+          + '<button type="button" class="mf-bk-lnk" data-link="producer" data-code="' + esc(v.code) + '">生产企业 <b>' + proCnt + '</b></button>'
+          + "</span>"
+        : '<span class="mf-bk-meta">' + (v.type ? esc(v.type) : "—") + "</span>";
       return '<label class="mf-bk-item' + (checked ? " is-checked" : "") + '">'
         + '<input type="checkbox" name="bkPick" value="' + esc(v.code) + '"' + (checked ? " checked" : "") + ">"
         + '<span class="mf-bk-code">' + esc(v.code) + "</span>"
-        + '<span class="mf-bk-name" title="' + esc(v.name) + '">' + (v.name ? esc(v.name) : "—") + "</span>"
-        + '<span class="mf-bk-meta">' + (v.type ? esc(v.type) : "—") + linked + "</span>"
+        + '<span class="mf-bk-name" title="' + esc(v.name) + '">' + (nameOk ? esc(v.name) : "—") + "</span>"
+        + linkBtns
         + "</label>";
     }).join("");
+  }
+
+  /* ================= 关联药品明细弹窗 ================= */
+  var LK = { rows: [], page: 1, size: 8 };
+  function openLink(code, role) {
+    var v = findVendor(code);
+    if (!v) return;
+    LK.rows = linkedDetails(v, role);
+    LK.page = 1;
+    $("linkTitle").textContent = (v.name || v.code) + " · 作为" + (role === "supplier" ? "供应商" : "生产企业") + "关联的药品明细";
+    renderLink();
+    $("linkMask").classList.add("show");
+  }
+  function closeLink() { $("linkMask").classList.remove("show"); }
+  function renderLink() {
+    var rows = LK.rows;
+    var totalPages = Math.max(1, Math.ceil(rows.length / LK.size));
+    if (LK.page > totalPages) LK.page = totalPages;
+    var start = (LK.page - 1) * LK.size;
+    var pageRows = rows.slice(start, start + LK.size);
+    var body = $("linkBody");
+    if (!pageRows.length) {
+      body.innerHTML = '<tr><td colspan="5" class="table-empty">暂无关联药品</td></tr>';
+    } else {
+      body.innerHTML = pageRows.map(function (d, i) {
+        return "<tr>"
+          + "<td>" + (start + i + 1) + "</td>"
+          + '<td title="' + esc(d.drug) + '">' + esc(d.drug) + "</td>"
+          + '<td title="' + esc(d.spec) + '">' + esc(d.spec) + "</td>"
+          + '<td title="' + esc(d.vendor) + '">' + esc(d.vendor) + "</td>"
+          + '<td title="' + esc(d.supplier) + '">' + esc(d.supplier) + "</td>"
+          + "</tr>";
+      }).join("");
+    }
+    // 分页
+    var pg = '<span class="bk-link-total">共 <b>' + rows.length + '</b> 条</span>';
+    pg += '<button class="pager-btn" data-lp="' + (LK.page - 1) + '"' + (LK.page <= 1 ? " disabled" : "") + " title=\"上一页\">‹</button>";
+    pg += '<span class="bk-link-nums">';
+    for (var p = 1; p <= totalPages; p++) {
+      pg += '<button class="pager-num' + (p === LK.page ? " is-cur" : "") + '" data-lp="' + p + '">' + p + "</button>";
+    }
+    pg += '</span>';
+    pg += '<button class="pager-btn" data-lp="' + (LK.page + 1) + '"' + (LK.page >= totalPages ? " disabled" : "") + " title=\"下一页\">›</button>";
+    $("linkPager").innerHTML = pg;
   }
 
   function syncCount() {
@@ -377,18 +503,6 @@
     var reason = $("bkReason").value.trim();
     if (!ST.bk.codes.length) { toast("请至少选择一家企业"); return; }
     if (!reason) { toast("请填写拉黑原因"); return; }
-
-    /* 存在关联药品的企业不允许直接拉黑，需先解除药品关联 */
-    var blocked = ST.bk.codes.map(function (code) { return findVendor(code); })
-      .filter(function (v) { return v && !v.black && v.linkedDrugs > 0; });
-    if (blocked.length) {
-      var b = blocked[0];
-      var msg = blocked.length === 1
-        ? "「" + (b.type || "企业") + "（" + (b.name || b.code) + "）」存在 " + b.linkedDrugs + " 个关联药品，请解除药品关联后加入黑名单"
-        : "「" + (b.type || "企业") + "（" + (b.name || b.code) + "）」等 " + blocked.length + " 家企业存在关联药品，请解除药品关联后加入黑名单";
-      toast(msg);
-      return;
-    }
 
     var n = 0;
     ST.bk.codes.forEach(function (code) {
@@ -428,6 +542,26 @@
       syncCount();
       var item = e.target.closest(".mf-bk-item");
       item.classList.toggle("is-checked", e.target.checked);
+    });
+    // 点击"供应商 N / 生产企业 N"角标：打开明细弹窗（不触发复选框）
+    $("bkList").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-link]");
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openLink(b.getAttribute("data-code"), b.getAttribute("data-link"));
+    });
+
+    $("linkClose").addEventListener("click", closeLink);
+    $("linkFootClose").addEventListener("click", closeLink);
+    $("linkMask").addEventListener("click", function (e) { if (e.target === $("linkMask")) closeLink(); });
+    $("linkPager").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-lp]");
+      if (!b || b.disabled) return;
+      var p = parseInt(b.getAttribute("data-lp"), 10);
+      if (!p || p < 1) return;
+      LK.page = p;
+      renderLink();
     });
 
     $("btnSearch").addEventListener("click", applyFilters);

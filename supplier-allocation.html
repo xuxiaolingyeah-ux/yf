@@ -55,23 +55,36 @@
       <div class="page-body sa-body">
         <!-- 筛选条 -->
         <div class="sa-toolbar">
-          <input class="input sa-kw" id="fKw" placeholder="药品名称 / 编码 / 拼音码 / 生产企业" autocomplete="off">
-          <select class="select sa-sel" id="fKind">
-            <option value="">全部种类</option>
-            <option value="西药">西药</option>
-            <option value="中成药">中成药</option>
-            <option value="中药饮片">中药饮片</option>
-            <option value="生物制品">生物制品</option>
-          </select>
-          <select class="select sa-sel sa-sel-sup" id="fSup">
-            <option value="">全部供应商</option>
-            <option value="__none">未分配供应商</option>
-          </select>
-          <select class="select sa-sel" id="fAssign">
-            <option value="">全部分配状态</option>
-            <option value="yes">已分配</option>
-            <option value="no">未分配</option>
-          </select>
+          <div class="sa-fi">
+            <span class="sa-lbl">药品：</span>
+            <input class="input sa-kw" id="fKw" placeholder="药品名称 / 编码 / 拼音码 / 生产企业" autocomplete="off">
+          </div>
+          <div class="sa-fi">
+            <span class="sa-lbl">药品种类：</span>
+            <select class="select sa-sel" id="fKind">
+              <option value="">全部种类</option>
+              <option value="西药">西药</option>
+              <option value="中成药">中成药</option>
+              <option value="中药饮片">中药饮片</option>
+              <option value="生物制品">生物制品</option>
+            </select>
+          </div>
+          <div class="sa-fi">
+            <span class="sa-lbl">供应商：</span>
+            <select class="select sa-sel sa-sel-sup" id="fSup">
+              <option value="">全部供应商</option>
+              <option value="__none">未分配供应商</option>
+            </select>
+          </div>
+          <div class="sa-fi">
+            <span class="sa-lbl">分配状态：</span>
+            <select class="select sa-sel" id="fAssign">
+              <option value="">全部分配状态</option>
+              <option value="ok">已分配</option>
+              <option value="none">未分配</option>
+              <option value="error">分配异常</option>
+            </select>
+          </div>
           <label class="sa-switch" title="开启后仅展示启用的药品规格">
             <span class="switch">
               <input type="checkbox" id="onlyOn">
@@ -103,6 +116,7 @@
                 <th class="col-vendor">生产企业</th>
                 <th class="col-approval">批准文号</th>
                 <th class="col-sup">供应商</th>
+                <th class="col-assign">分配状态</th>
                 <th class="col-time">更新时间</th>
                 <th class="col-ops">操作</th>
               </tr>
@@ -183,6 +197,9 @@
   <span id="toastText"></span>
 </div>
 
+<!-- ========== 全局气泡提示（不受表格 overflow 裁剪） ========== -->
+<div class="ui-tip" id="uiTip"></div>
+
 <script src="mock.js"></script>
 <script>
 (function () {
@@ -207,6 +224,32 @@
   var SUP = MOCK.suppliers || [];
   var SUP_BY = {};
   SUP.forEach(function (s) { SUP_BY[s.code] = s; });
+
+  /* ---------- 黑名单企业（与黑名单管理页联动） ---------- */
+  var BLACK_SET = {};
+  (function () {
+    var names = [];
+    try {
+      var raw = sessionStorage.getItem("MF_VENDORS_V4");
+      if (raw) {
+        var arr = JSON.parse(raw);
+        (arr || []).forEach(function (v) {
+          if (v && v.black && v.name) names.push(v.name);
+        });
+      }
+    } catch (e) { /* ignore */ }
+    if (!names.length) {
+      names = ["无锡赛德科技开发有限公司", "龙口市康谐医疗器械有限公司", "南京医药股份有限公司"];
+    }
+    names.forEach(function (n) { BLACK_SET[n] = true; });
+  })();
+  function isBlack(name) { return !!(name && BLACK_SET[name]); }
+  var BLACK_ICON =
+    '<span class="sa-blk" data-tip="已列入黑名单">' +
+      '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path>' +
+      '</svg>' +
+    '</span>';
 
   /* ---------- 数据：一行 = 规格 × 生产企业 ---------- */
   var ROWS = [];
@@ -241,14 +284,23 @@
     TOAST_T = setTimeout(function () { $("toast").classList.remove("show"); }, 2200);
   }
 
+  /* ---------- 分配状态：none 未分配 / error 分配异常 / ok 已分配 ---------- */
+  function assignState(r) {
+    if (!r.supplier) return "none";
+    var skuOff = r.drugStatus !== "on";
+    var sup = SUP_BY[r.supplier];
+    var supOff = !!(sup && sup.status === "off");
+    if (skuOff || supOff) return "error";
+    return "ok";
+  }
+
   /* ---------- 筛选 ---------- */
   function filtered() {
     var kw = ST.kw.trim().toLowerCase();
     return ROWS.filter(function (r) {
       if (ST.onlyOn && r.drugStatus !== "on") return false;
       if (ST.kind && r.kind !== ST.kind) return false;
-      if (ST.assign === "yes" && !r.supplier) return false;
-      if (ST.assign === "no" && r.supplier) return false;
+      if (ST.assign && assignState(r) !== ST.assign) return false;
       if (ST.sup === "__none" && r.supplier) return false;
       if (ST.sup && ST.sup !== "__none" && r.supplier !== ST.sup) return false;
       if (kw) {
@@ -273,10 +325,15 @@
     var html = "";
     pageRows.forEach(function (r) {
       var picked = !!ST.sel[r.key];
+      var supName = SUP_BY[r.supplier] ? SUP_BY[r.supplier].name : r.supplier;
       var supHtml = r.supplier
-        ? '<span class="sa-sup-name" title="' + esc(SUP_BY[r.supplier] ? SUP_BY[r.supplier].name : r.supplier) + '">' +
-            esc(SUP_BY[r.supplier] ? SUP_BY[r.supplier].name : r.supplier) + '</span>'
-        : '<span class="sa-unassigned">未分配</span>';
+        ? '<span class="sa-sup-name" title="' + esc(supName) + '">' + esc(supName) + '</span>' +
+          (isBlack(supName) ? BLACK_ICON : "")
+        : '<span class="sa-unassigned">--</span>';
+      var vendorHtml = esc(r.vendor) + (isBlack(r.vendor) ? BLACK_ICON : "");
+      var st = assignState(r);
+      var assignText = st === "none" ? "未分配" : (st === "error" ? "分配异常" : "已分配");
+      var assignHtml = '<span class="sa-assign st-' + st + '">' + assignText + '</span>';
 
       html += '<tr class="sa-row' + (picked ? " is-picked" : "") + '" data-key="' + r.key + '">' +
         '<td class="c-check"><label class="check"><input type="checkbox" data-pick' + (picked ? " checked" : "") + '><span class="check-box"></span></label></td>' +
@@ -285,9 +342,10 @@
           '<span class="sa-name" title="' + esc(r.name) + '">' + esc(r.name) + '</span></td>' +
         '<td class="col-spec" title="' + esc(r.spec) + '">' + esc(r.spec) + '</td>' +
         '<td class="col-form" title="' + esc(r.form) + '">' + esc(r.form) + '</td>' +
-        '<td class="col-vendor" title="' + esc(r.vendor) + '">' + esc(r.vendor) + '</td>' +
+        '<td class="col-vendor" title="' + esc(r.vendor) + '">' + vendorHtml + '</td>' +
         '<td class="col-approval mono" title="' + esc(r.approval) + '">' + esc(r.approval) + '</td>' +
         '<td class="col-sup">' + supHtml + '</td>' +
+        '<td class="col-assign">' + assignHtml + '</td>' +
         '<td class="col-time">' + (r.updated ? esc(r.updated) : "—") + '</td>' +
         '<td class="col-ops">' +
           '<button class="link-btn" data-act="assign">' + (r.supplier ? "更换" : "分配") + '</button>' +
@@ -297,7 +355,7 @@
     });
 
     if (!pageRows.length) {
-      html = '<tr><td colspan="10"><div class="empty">暂无符合条件的数据</div></td></tr>';
+      html = '<tr><td colspan="11"><div class="empty">暂无符合条件的数据</div></td></tr>';
     }
     $("rows").innerHTML = html;
 
@@ -542,6 +600,30 @@
     ST.kw = ""; ST.kind = ""; ST.sup = ""; ST.assign = ""; ST.onlyOn = false; ST.page = 1; ST.sel = {};
     $("fKw").value = ""; $("fKind").value = ""; $("fSup").value = ""; $("fAssign").value = ""; $("onlyOn").checked = false;
     render();
+  });
+
+  /* ---------- 全局气泡提示（[data-tip]） ---------- */
+  var TIP_T = null;
+  function showTip(el) {
+    var tip = $("uiTip");
+    tip.textContent = el.getAttribute("data-tip");
+    tip.classList.add("show");
+    var r = el.getBoundingClientRect();
+    var tr = tip.getBoundingClientRect();
+    tip.style.left = (r.left + r.width / 2 - tr.width / 2) + "px";
+    tip.style.top = (r.top - tr.height - 8) + "px";
+    if (TIP_T) clearTimeout(TIP_T);
+  }
+  function hideTip() {
+    if (TIP_T) clearTimeout(TIP_T);
+    TIP_T = setTimeout(function () { $("uiTip").classList.remove("show"); }, 60);
+  }
+  document.addEventListener("mouseover", function (e) {
+    var t = e.target.closest("[data-tip]");
+    if (t) showTip(t);
+  });
+  document.addEventListener("mouseout", function (e) {
+    if (e.target.closest("[data-tip]")) hideTip();
   });
 
   $("pickAll").addEventListener("change", function () {

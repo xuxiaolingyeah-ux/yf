@@ -244,10 +244,28 @@
     names.forEach(function (n) { BLACK_SET[n] = true; });
   })();
   function isBlack(name) { return !!(name && BLACK_SET[name]); }
-  var BLACK_ICON =
-    '<span class="sa-blk" data-tip="已列入黑名单">' +
+
+  /* 生产企业状态映射（模拟接口数据）：black 拉黑 / off 停用 / 默认正常。
+     仅用于解释"药品停用"的成因，sku 停用时才参与判定。 */
+  var VENDOR_STATE = {
+    "华北制药股份有限公司": "black",        // 药品停用 - 生产企业拉黑
+    "广州白云山制药股份有限公司": "off",     // 药品停用 - 生产企业停用
+    "深圳市翰宇药业股份有限公司": "ok"       // 药品停用 - 生产企业正常 → 药品直接停用
+  };
+  function vendorState(name) { return VENDOR_STATE[name] || "ok"; }
+
+  /* 供应商停用：显式停用(status=off) 或 资质已过期 */
+  function supplierDown(code) {
+    var s = SUP_BY[code];
+    if (!s) return false;
+    if (s.status === "off") return true;
+    if (s.expire && s.expire < todayStr()) return true;
+    return false;
+  }
+  var ALERT_ICON =
+    '<span class="sa-assign-ico" data-tip="__REASONS__">' +
       '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-        '<circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path>' +
+        '<path d="M12 9v4.5M12 17h.01"></path><path d="M10.3 3.9 2.4 17.4A2 2 0 0 0 4.1 20.4h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>' +
       '</svg>' +
     '</span>';
 
@@ -285,13 +303,28 @@
   }
 
   /* ---------- 分配状态：none 未分配 / error 分配异常 / ok 已分配 ---------- */
+  /* 异常原因（按用户定义的 5 类）：
+     1 药品停用-生产企业停用  2 药品停用-生产企业拉黑  3 药品直接停用
+     4 供应商拉黑            5 供应商停用 */
+  function assignReasons(r) {
+    var reasons = [];
+    if (r.drugStatus !== "on") {
+      var vs = vendorState(r.vendor);
+      if (vs === "off") reasons.push("药品停用-生产企业停用");
+      else if (vs === "black") reasons.push("药品停用-生产企业拉黑");
+      else reasons.push("药品直接停用");
+    }
+    var sup = SUP_BY[r.supplier];
+    var supName = sup ? sup.name : r.supplier;
+    if (r.supplier) {
+      if (isBlack(supName)) reasons.push("供应商拉黑");
+      else if (supplierDown(r.supplier)) reasons.push("供应商停用");
+    }
+    return reasons;
+  }
   function assignState(r) {
     if (!r.supplier) return "none";
-    var skuOff = r.drugStatus !== "on";
-    var sup = SUP_BY[r.supplier];
-    var supOff = !!(sup && sup.status === "off");
-    if (skuOff || supOff) return "error";
-    return "ok";
+    return assignReasons(r).length ? "error" : "ok";
   }
 
   /* ---------- 筛选 ---------- */
@@ -327,13 +360,15 @@
       var picked = !!ST.sel[r.key];
       var supName = SUP_BY[r.supplier] ? SUP_BY[r.supplier].name : r.supplier;
       var supHtml = r.supplier
-        ? '<span class="sa-sup-name" title="' + esc(supName) + '">' + esc(supName) + '</span>' +
-          (isBlack(supName) ? BLACK_ICON : "")
+        ? '<span class="sa-sup-name" title="' + esc(supName) + '">' + esc(supName) + '</span>'
         : '<span class="sa-unassigned">--</span>';
-      var vendorHtml = esc(r.vendor) + (isBlack(r.vendor) ? BLACK_ICON : "");
+      var vendorHtml = esc(r.vendor);
       var st = assignState(r);
       var assignText = st === "none" ? "未分配" : (st === "error" ? "分配异常" : "已分配");
-      var assignHtml = '<span class="sa-assign st-' + st + '">' + assignText + '</span>';
+      var assignHtml = '<span class="sa-assign st-' + st + '">' + assignText +
+        (st === "error"
+          ? ALERT_ICON.replace("__REASONS__", esc(assignReasons(r).join("\n")))
+          : "") + '</span>';
 
       html += '<tr class="sa-row' + (picked ? " is-picked" : "") + '" data-key="' + r.key + '">' +
         '<td class="c-check"><label class="check"><input type="checkbox" data-pick' + (picked ? " checked" : "") + '><span class="check-box"></span></label></td>' +

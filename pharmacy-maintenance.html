@@ -86,7 +86,7 @@
             <thead>
               <tr>
                 <th>序号</th><th>库位编码</th><th>机构</th>
-                <th>库位名称</th><th>药品分类</th><th>状态</th><th>操作</th>
+                <th>库位名称</th><th>药品种类</th><th>状态</th><th>操作</th>
               </tr>
             </thead>
             <tbody id="listBody"></tbody>
@@ -361,7 +361,7 @@
     return "库位详情";
   }
 
-  /* 药品分类多选下拉 */
+  /* 药品种类多选下拉 */
   function buildCatsPanel(selCats) {
     return CATS.map(function (c) {
       var on = selCats.indexOf(c) >= 0;
@@ -369,7 +369,7 @@
     }).join("");
   }
   function catsLabelText(cats) {
-    return cats.length ? cats.join("、") : "请选择药品分类";
+    return cats.length ? cats.join("、") : "请选择药品种类";
   }
 
   /* 地址级联 */
@@ -401,7 +401,7 @@
     }
 
     var catsField =
-      '<div class="eg-field"><span class="eg-label"><span class="req">*</span>药品分类</span>'
+      '<div class="eg-field"><span class="eg-label"><span class="req">*</span>药品种类</span>'
       + '<div class="ph-ms" id="catsMs">'
       +   '<div class="ph-ms-trigger" data-cats-trigger>'
       +     '<span class="ph-ms-val' + (d.cats.length ? "" : " is-empty") + '">' + esc(catsLabelText(d.cats)) + "</span>"
@@ -425,7 +425,7 @@
         +   '<div class="eg-field"><span class="eg-label">联系电话</span><span class="ph-detail-val">' + esc(d.phone || "—") + "</span></div>"
         +   '<div class="eg-field"><span class="eg-label">状态</span><span class="ph-detail-val">' + (d.enabled ? "启用中" : "已停用") + "</span></div>"
         +   '<div class="eg-field span-3"><span class="eg-label">区域位置</span><span class="ph-detail-val">' + esc(fullAddr || "—") + "</span></div>"
-        +   '<div class="eg-field span-3"><span class="eg-label">药品分类</span><span class="ph-detail-val">' + (d.cats && d.cats.length ? d.cats.join("、") : "—") + "</span></div>"
+        +   '<div class="eg-field span-3"><span class="eg-label">药品种类</span><span class="ph-detail-val">' + (d.cats && d.cats.length ? d.cats.join("、") : "—") + "</span></div>"
         + "</div>";
     } else {
       /* 新增/编辑：表单 —— 3列栅格 */
@@ -461,7 +461,7 @@
         '<div class="eg-grid">'
         +   nameField    /* Row1 col1: *库位名称 */
         +   orgField     /* Row1 col2: *所属机构 */
-        +   catsField    /* Row1 col3: *药品分类 */
+        +   catsField    /* Row1 col3: *药品种类 */
         +   contactField /* Row2 col1:   联系人姓名 */
         +   phoneField   /* Row2 col2:   联系电话 */
         +   regionField  /* Row3 span-3: 区域位置（省/市/区/镇 + 详细地址，同一行） */
@@ -575,7 +575,7 @@
     var miss = [];
     if (!String(d.name || "").trim()) { miss.push("库位名称"); markInvalid("name"); }
     if (ST.modal.mode === "create" && !String(d.org || "").trim()) { miss.push("所属机构"); markInvalid("org"); }
-    if (!d.cats || !d.cats.length) { miss.push("药品分类"); markCatsInvalid(); }
+    if (!d.cats || !d.cats.length) { miss.push("药品种类"); markCatsInvalid(); }
     return miss;
   }
   function markInvalid(key) {
@@ -747,7 +747,7 @@
       if (e.target === this) { closeModal(); return; }
     });
 
-    // 弹窗内：药品分类多选
+    // 弹窗内：药品种类多选
     $("modalMask").addEventListener("click", function (e) {
       var trg = e.target.closest("[data-cats-trigger]");
       if (trg) {
@@ -819,7 +819,7 @@
       var el = e.target;
       ST.modal.dirty = true;
 
-      // 药品分类 checkbox
+      // 药品种类 checkbox
       if (el.hasAttribute("data-cat")) {
         var cat = el.getAttribute("data-cat");
         var at = ST.modal.draft.cats.indexOf(cat);

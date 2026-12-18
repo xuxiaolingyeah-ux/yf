@@ -595,11 +595,11 @@
       ['生产企业','w-vendor'],['供应商','w-supplier'],['最小换算系数','w-factor'],['国家医保编码','w-ins'],['国家医保名称','w-insn'],
       ['批次号','w-batch'],['<span class="req">*</span>入库量','w-qty'],
       ['<span class="req">*</span>进货价','w-price'],['<span class="req">*</span>零售价','w-price'],['<span class="req">*</span>有效期','w-date'],
-      ['合格数量','w-qty'],['<span class="req">*</span>不合格数量','w-qty'],['<span class="req">*</span>不合格原因','w-reason'],
+      ['合格数量','w-qty'],['不合格数量','w-qty'],['不合格原因','w-reason'],
       ['追溯码进度','w-qty'],
       ['进货价金额合计','w-amt'],['零售价金额合计','w-amt']
     ];
-    if(detailMode()) cols.push(['<span class="req">*</span>发票号','w-inv']);
+    if(detailMode()) cols.push(['发票号','w-inv']);
     cols.push(['操作','w-acts col-acts']);
     $("#itemsHead").innerHTML = '<tr>'+cols.map(function(c){return '<th class="'+c[1]+'">'+c[0]+'</th>';}).join("")+'</tr>';
   }
@@ -607,6 +607,7 @@
   function renderItems(){
     renderHead();
     $("#itemsBody").innerHTML = ST.items.map(function(it, i){
+      if(it.unq==="" || it.unq===null || it.unq===undefined) it.unq = 0;
       var hasDrug = !!it.code;
       var qualified = it.qty!=="" ? SI.qualified(it) : "";
       var curRow = (traceDrawerOpen() && i===traceIdx) || (viewDrawerOpen() && i===viewIdx);
@@ -709,6 +710,13 @@
       return;
     }
     if(f==="expiry"){ it.expiry = t.value; return; }
+    /* 不合格数量：为空时默认按 0 处理，并回显 0 */
+    if(f==="unq"){
+      if(t.value==="" || t.value===null){ it.unq = 0; t.value = "0"; }
+      else it.unq = Number(t.value);
+      updateRowComputed(i);
+      return;
+    }
     /* 数值类 */
     it[f] = t.value==="" ? "" : Number(t.value);
     if(f==="unq" && it[f]==="") it[f]=0;
@@ -1626,11 +1634,10 @@
         if(it.purchase==="" || !NUM_RE4.test(String(it.purchase))) errs.push(n+"进货价");
         if(it.retail==="" || !NUM_RE.test(String(it.retail))) errs.push(n+"零售价");
         if(!it.expiry) errs.push(n+"有效期");
-        if(it.unq==="" || !/^\d+$/.test(String(it.unq))) errs.push(n+"不合格数量");
-        else if(Number(it.unq) > Number(it.qty||0)) errs.push(n+"不合格数量不能超过入库量");
+        if(it.unq!=="" && it.unq!=null && !/^\d+$/.test(String(it.unq))) errs.push(n+"不合格数量");
+        else if(Number(it.unq||0) > Number(it.qty||0)) errs.push(n+"不合格数量不能超过入库量");
         if(Number(it.unq)>0 && !it.reason) errs.push(n+"不合格原因");
         /* 追溯码不做数量强制校验（进度列仅展示） */
-        if(detailMode() && !it.invoiceNo) errs.push(n+"发票号");
       }
     });
     return errs;

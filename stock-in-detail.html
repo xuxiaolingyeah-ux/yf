@@ -285,7 +285,7 @@
       h += "<td>"+SI.esc(it.batch)+"</td><td class='num'>"+SI.esc(it.qty)+(it.packUnit?" <span class='qty-unit'>"+SI.esc(it.packUnit)+"</span>":"")+"</td>";
       h += "<td class='num'>"+SI.num2(it.purchase)+"</td><td class='num'>"+SI.num2(it.retail)+"</td>";
       h += "<td>"+SI.esc(it.expiry)+"</td><td class='num'>"+SI.qualified(it)+(it.packUnit?" <span class='qty-unit'>"+SI.esc(it.packUnit)+"</span>":"")+"</td>";
-      h += "<td class='num'>"+SI.esc(it.unq)+(it.packUnit?" <span class='qty-unit'>"+SI.esc(it.packUnit)+"</span>":"")+"</td><td>"+SI.esc(it.reason)+"</td>";
+      h += "<td class='num'>"+SI.esc((it.unq===""||it.unq==null)?0:it.unq)+(it.packUnit?" <span class='qty-unit'>"+SI.esc(it.packUnit)+"</span>":"")+"</td><td>"+SI.esc(it.reason)+"</td>";
       h += "<td class='num'>"+SI.num2(SI.purchaseAmt(it))+"</td><td class='num'>"+SI.num2(SI.retailAmt(it))+"</td>";
       if(detail) h += "<td>"+SI.esc(it.invoiceNo)+"</td>";
       h += "<td class='col-acts'><a class='link-btn' data-tr='"+i+"'>查看药品追溯码</a></td>";

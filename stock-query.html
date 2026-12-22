@@ -1,13 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>库存查询 · 中心药房</title>
 <link rel="stylesheet" href="styles.css">
 <style>
 /* ===== 库存查询 局部样式 ===== */
 .sq-page { background: var(--bg-page); }
+/* 导出按钮 */
+.btn-export { display: inline-flex; align-items: center; gap: 4px; }
+.btn-export::before {
+  content: ""; width: 13px; height: 13px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/></svg>") center/contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/></svg>") center/contain no-repeat;
+}
 .sq-card {
   flex: 1; min-height: 0;
   display: flex; flex-direction: column;
@@ -18,16 +25,31 @@
   overflow: hidden;
 }
 .sq-filter {
-  display: flex; align-items: center; flex-wrap: wrap;
-  gap: 10px 18px;
+  display: flex; align-items: flex-end; gap: 12px;
   padding: 16px 16px 14px;
   border-bottom: 1px solid var(--border);
 }
-.sq-fi { display: flex; align-items: center; gap: 8px; }
-.sq-fi > .lbl { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
-.sq-fi .input, .sq-fi .select { width: 160px; }
-.sq-fi .sq-name-input { width: 220px; }
-.sq-filter-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.sq-fields {
+  flex: 1; min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+/* 折叠：仅显示前两行筛选项（超出项由 JS 标记 .sq-extra） */
+.sq-fields.is-collapsed .sq-fi.sq-extra { display: none; }
+.sq-fi { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sq-fi > .lbl { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; flex: none; width: 60px; text-align: right; }
+.sq-fi .input, .sq-fi .select { flex: 1; width: auto; min-width: 0; }
+.sq-fi .sq-name-input { flex: 1; width: auto; min-width: 0; }
+.sq-fi .sq-tabs, .sq-fi .multi-select { flex: 1; min-width: 0; width: auto; }
+.sq-filter-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.sq-toggle {
+  border: none; background: none; color: var(--primary-dark);
+  font-size: 13px; cursor: pointer; padding: 0 4px;
+  white-space: nowrap;
+}
+.sq-toggle:hover { color: var(--primary); }
+.sq-toggle[hidden] { display: none; }
 
 /* checkbox 筛选（毒性药品 / 麻醉药品） */
 .sq-fi.sq-chk { gap: 0; }
@@ -243,8 +265,17 @@
 
     <div class="sq-card">
 
+      <!-- ========== 标题栏 ========== -->
+      <div class="page-head">
+        <h1 class="page-title">库存查询</h1>
+        <div class="page-acts">
+          <button class="btn btn-default btn-export" onclick="SQ.exportData()">导出</button>
+        </div>
+      </div>
+
       <!-- ========== 筛选区 ========== -->
       <div class="sq-filter">
+        <div class="sq-fields" id="sqFields">
         <div class="sq-fi">
           <span class="lbl">机构：</span>
           <select class="select" id="fOrg"></select>
@@ -301,8 +332,10 @@
         <div class="sq-fi sq-chk">
           <label><input type="checkbox" id="fNarc">麻醉药品</label>
         </div>
+        </div><!-- /.sq-fields -->
 
         <div class="sq-filter-actions">
+          <button class="sq-toggle" id="btnToggle" hidden>展开 ▾</button>
           <button class="btn btn-sm" id="btnReset">重置</button>
           <button class="btn btn-sm btn-primary" id="btnSearch">查询</button>
         </div>
@@ -370,6 +403,43 @@
   // ---- 精神标志多选下拉 ----
   var SQ = {};
   window.SQ = SQ;
+
+  function showToast(msg) {
+    var t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 20px;border-radius:4px;font-size:13px;z-index:9999;';
+    document.body.appendChild(t);
+    setTimeout(function () {
+      t.style.opacity = '0'; t.style.transition = 'opacity .3s';
+      setTimeout(function () { t.remove(); }, 300);
+    }, 1800);
+  }
+
+  /* ---------- 导出 CSV（按当前列，导出全部筛选结果） ---------- */
+  SQ.exportData = function () {
+    if (!ST.filtered.length) { showToast('没有可导出的数据'); return; }
+    var cols = currentCols();
+    var lines = [cols.map(function (c) { return c.label; }).join(',')];
+    ST.filtered.forEach(function (r) {
+      lines.push(cols.map(function (c) {
+        var v = cellVal(r, c.key);
+        if (v === null || v === undefined) v = '';
+        var s = String(v).replace(/"/g, '""');
+        return /[",\n]/.test(s) ? '"' + s + '"' : s;
+      }).join(','));
+    });
+    var csv = '\uFEFF' + lines.join('\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '库存查询_' + new Date().toLocaleDateString('zh-CN').replace(/\//g, '') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('已导出 ' + ST.filtered.length + ' 条记录');
+  };
 
   SQ.toggleMs = function (id, ev) {
     if (ev) ev.stopPropagation();
@@ -647,11 +717,9 @@
     { key:"name", label:"药品名称", width:200, fixed:"left2" },
     { key:"drugCode", label:"药品编码", width:110 },
     { key:"specTitle", label:"药品规格", width:140 },
-    { key:"pkgSpec", label:"药品包装", width:110 },
     { key:"minFactor", label:"最小换算系数", width:100, num:true },
     { key:"batchNo", label:"批次号", width:110, sortable:true, sortField:"batchNo" },
     { key:"stock", label:"库存数量", width:130 },
-    { key:"stockBig", label:"库存数量(大包装)", width:110, num:true },
     { key:"stopQty", label:"停用数量", width:110 },
     { key:"preQty", label:"预减数量", width:130 },
     { key:"avail", label:"可用库存", width:130, sortable:true, sortField:"availQty" },
@@ -675,10 +743,8 @@
     { key:"name", label:"药品名称", width:200, fixed:"left2" },
     { key:"drugCode", label:"药品编码", width:110 },
     { key:"specTitle", label:"药品规格", width:140 },
-    { key:"pkgSpec", label:"药品包装", width:110 },
     { key:"minFactor", label:"最小换算系数", width:100, num:true },
     { key:"stock", label:"库存数量", width:130, sortable:true, sortField:"stock" },
-    { key:"stockBig", label:"库存数量(大包装)", width:110, num:true },
     { key:"stopQty", label:"停用数量", width:110 },
     { key:"preQty", label:"预减数量", width:130 },
     { key:"avail", label:"可用数量", width:130, sortable:true, sortField:"avail" },
@@ -699,10 +765,8 @@
     { key:"name", label:"药品名称", width:200, fixed:"left2" },
     { key:"specCode", label:"品规编码", width:110 },
     { key:"specTitle", label:"药品规格", width:140 },
-    { key:"pkgSpec", label:"药品包装", width:110 },
     { key:"minFactor", label:"最小换算系数", width:100, num:true },
     { key:"stock", label:"库存数量", width:130, sortable:true, sortField:"stock" },
-    { key:"stockBig", label:"库存数量(大包装)", width:110, num:true },
     { key:"stopQty", label:"停用数量", width:110 },
     { key:"preQty", label:"预减数量", width:130 },
     { key:"avail", label:"可用库存", width:130, sortable:true, sortField:"avail" },
@@ -1031,12 +1095,58 @@
   }
 
   // =====================================================================
+  // 筛选区展开/收起：超过两行才显示切换按钮
+  // =====================================================================
+  function setupFilterToggle() {
+    var fields = $("sqFields");
+    var toggle = $("btnToggle");
+    var items = Array.prototype.slice.call(fields.querySelectorAll(".sq-fi"));
+
+    // 先全部展开并清除标记，测量真实行数
+    fields.classList.remove("is-collapsed");
+    items.forEach(function (it) { it.classList.remove("sq-extra"); });
+
+    // 按元素顶部坐标分组得到行（同一行容差 4px）
+    var tops = [];
+    items.forEach(function (it) {
+      var t = it.getBoundingClientRect().top;
+      if (!tops.some(function (x) { return Math.abs(x - t) < 4; })) tops.push(t);
+    });
+    tops.sort(function (a, b) { return a - b; });
+
+    if (tops.length > 2) {
+      var thirdTop = tops[2];
+      items.forEach(function (it) {
+        if (it.getBoundingClientRect().top >= thirdTop - 2) it.classList.add("sq-extra");
+      });
+      fields.classList.add("is-collapsed");
+      toggle.hidden = false;
+      toggle.textContent = "展开 ▾";
+    } else {
+      toggle.hidden = true;
+    }
+  }
+
+  $("btnToggle").addEventListener("click", function () {
+    var fields = $("sqFields");
+    var collapsed = fields.classList.toggle("is-collapsed");
+    $("btnToggle").textContent = collapsed ? "展开 ▾" : "收起 ▴";
+  });
+
+  var _toggleTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(_toggleTimer);
+    _toggleTimer = setTimeout(setupFilterToggle, 150);
+  });
+
+  // =====================================================================
   // Init
   // =====================================================================
   initDictSelects();
   fillOrgs();
   bindEvents();
   doFilter();
+  setupFilterToggle();
 
 })();
 </script>

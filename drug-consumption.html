@@ -287,6 +287,7 @@
               <th style="min-width:100px">发药时进货价</th>
               <th style="min-width:100px">发药时零售价</th>
               <th style="min-width:80px; text-align:right">发药数量</th>
+              <th style="min-width:80px">发药单位</th>
               <th style="min-width:100px; text-align:right">零售金额</th>
               <th style="min-width:130px">批次号</th>
               <th style="min-width:160px">生产企业</th>
@@ -343,22 +344,22 @@
   var ORGS    = ['XX 社区卫生服务中心', 'YY 人民医院', 'ZZ 中西医结合医院', '青河村卫生室', '朝阳社区卫生服务站'];
 
   var DRUG_POOL = [
-    { kind:'西药',    name:'阿莫西林胶囊',   code:'YP001001', spec:'0.25g*24粒',  unitCoeff:1,  prepSpec:'0.25g', purchase:0.85, retail:1.35, vendor:'华北制药股份有限公司',       approval:'国药准字H13024121', batch:'H260115A' },
-    { kind:'西药',    name:'头孢克肟分散片', code:'YP001002', spec:'0.1g*12片',   unitCoeff:1,  prepSpec:'0.1g',  purchase:3.20, retail:4.80, vendor:'石药集团欧意药业有限公司',   approval:'国药准字H20065497', batch:'H260218B' },
-    { kind:'西药',    name:'布洛芬缓释胶囊', code:'YP001003', spec:'0.3g*20粒',   unitCoeff:1,  prepSpec:'0.3g',  purchase:2.10, retail:3.50, vendor:'中美天津史克制药有限公司',   approval:'国药准字H10900089', batch:'H260305C' },
-    { kind:'西药',    name:'奥美拉唑肠溶胶囊',code:'YP001004',spec:'20mg*14粒',   unitCoeff:1,  prepSpec:'20mg',  purchase:1.50, retail:2.80, vendor:'山东罗欣药业集团股份有限公司',approval:'国药准字H20030945', batch:'H260122D' },
-    { kind:'西药',    name:'复方甘草片',     code:'YP001005', spec:'100片',       unitCoeff:1,  prepSpec:'片',     purchase:0.08, retail:0.15, vendor:'安徽丰原药业股份有限公司',     approval:'国药准字H34022018', batch:'H260228E' },
-    { kind:'中成药',  name:'双黄连口服液',   code:'YP002001', spec:'10ml*10支',   unitCoeff:10, prepSpec:'10ml',   purchase:1.80, retail:3.20, vendor:'哈药集团三精制药有限公司',     approval:'国药准字Z10920053', batch:'Z260108A' },
-    { kind:'中成药',  name:'板蓝根颗粒',     code:'YP002002', spec:'10g*20袋',    unitCoeff:20, prepSpec:'10g',    purchase:0.25, retail:0.50, vendor:'广州白云山和记黄埔中药有限公司',approval:'国药准字Z44020009', batch:'Z260215B' },
-    { kind:'中成药',  name:'六味地黄丸',     code:'YP002003', spec:'9g*10丸',     unitCoeff:10, prepSpec:'9g',     purchase:1.20, retail:2.50, vendor:'北京同仁堂科技发展股份有限公司',approval:'国药准字Z11020162', batch:'Z260301C' },
-    { kind:'中成药',  name:'急支糖浆',       code:'YP002004', spec:'100ml',       unitCoeff:1,  prepSpec:'100ml',  purchase:2.30, retail:4.20, vendor:'太极集团重庆涪陵制药厂有限公司',approval:'国药准字Z50020062', batch:'Z260128D' },
-    { kind:'中药饮片',name:'黄芪',           code:'YP003001', spec:'500g/袋',     unitCoeff:1,  prepSpec:'500g',   purchase:0.60, retail:1.20, vendor:'甘肃陇西中药材有限公司',       approval:'国药准字Z20040001', batch:'Y260105A' },
-    { kind:'中药饮片',name:'当归',           code:'YP003002', spec:'500g/袋',     unitCoeff:1,  prepSpec:'500g',   purchase:0.80, retail:1.60, vendor:'岷县当归种植专业合作社',       approval:'国药准字Z20040002', batch:'Y260220B' },
-    { kind:'中药饮片',name:'金银花',         code:'YP003003', spec:'250g/袋',     unitCoeff:1,  prepSpec:'250g',   purchase:1.20, retail:2.50, vendor:'山东平邑金银花种植基地',       approval:'国药准字Z20040003', batch:'Y260310C' },
-    { kind:'配方颗粒',name:'黄芪配方颗粒',   code:'YP004001', spec:'10g*30袋',    unitCoeff:30, prepSpec:'10g',    purchase:0.45, retail:0.90, vendor:'华润三九医药股份有限公司',     approval:'国药准字Z20100001', batch:'P260118A' },
-    { kind:'配方颗粒',name:'川芎配方颗粒',   code:'YP004002', spec:'10g*30袋',    unitCoeff:30, prepSpec:'10g',    purchase:0.50, retail:1.00, vendor:'江阴天江药业有限公司',         approval:'国药准字Z20100002', batch:'P260225B' },
-    { kind:'麻醉药品',name:'盐酸吗啡注射液', code:'YP005001', spec:'10mg*1ml*5支',unitCoeff:5, prepSpec:'10mg',   purchase:12.00,retail:18.50,vendor:'东北制药集团股份有限公司',     approval:'国药准字H21022455', batch:'M260112A' },
-    { kind:'第二类精神药品',name:'地西泮片', code:'YP006001', spec:'2.5mg*24片',  unitCoeff:1,  prepSpec:'2.5mg',  purchase:0.20, retail:0.40, vendor:'江苏恩华药业股份有限公司',     approval:'国药准字H32020337', batch:'S260208A' }
+    { kind:'西药',    name:'阿莫西林胶囊',   code:'YP001001', spec:'0.25g*24粒',  unitCoeff:1,  prepSpec:'0.25g', split:'是', prepUnit:'粒', minPkgUnit:'盒', purchase:0.85, retail:1.35, vendor:'华北制药股份有限公司',       approval:'国药准字H13024121', batch:'H260115A' },
+    { kind:'西药',    name:'头孢克肟分散片', code:'YP001002', spec:'0.1g*12片',   unitCoeff:1,  prepSpec:'0.1g',  split:'是', prepUnit:'片', minPkgUnit:'盒', purchase:3.20, retail:4.80, vendor:'石药集团欧意药业有限公司',   approval:'国药准字H20065497', batch:'H260218B' },
+    { kind:'西药',    name:'布洛芬缓释胶囊', code:'YP001003', spec:'0.3g*20粒',   unitCoeff:1,  prepSpec:'0.3g',  split:'是', prepUnit:'粒', minPkgUnit:'盒', purchase:2.10, retail:3.50, vendor:'中美天津史克制药有限公司',   approval:'国药准字H10900089', batch:'H260305C' },
+    { kind:'西药',    name:'奥美拉唑肠溶胶囊',code:'YP001004',spec:'20mg*14粒',   unitCoeff:1,  prepSpec:'20mg',  split:'是', prepUnit:'粒', minPkgUnit:'盒', purchase:1.50, retail:2.80, vendor:'山东罗欣药业集团股份有限公司',approval:'国药准字H20030945', batch:'H260122D' },
+    { kind:'西药',    name:'复方甘草片',     code:'YP001005', spec:'100片',       unitCoeff:1,  prepSpec:'片',     split:'否', prepUnit:'片', minPkgUnit:'瓶', purchase:0.08, retail:0.15, vendor:'安徽丰原药业股份有限公司',     approval:'国药准字H34022018', batch:'H260228E' },
+    { kind:'中成药',  name:'双黄连口服液',   code:'YP002001', spec:'10ml*10支',   unitCoeff:10, prepSpec:'10ml',   split:'是', prepUnit:'支', minPkgUnit:'盒', purchase:1.80, retail:3.20, vendor:'哈药集团三精制药有限公司',     approval:'国药准字Z10920053', batch:'Z260108A' },
+    { kind:'中成药',  name:'板蓝根颗粒',     code:'YP002002', spec:'10g*20袋',    unitCoeff:20, prepSpec:'10g',    split:'是', prepUnit:'袋', minPkgUnit:'盒', purchase:0.25, retail:0.50, vendor:'广州白云山和记黄埔中药有限公司',approval:'国药准字Z44020009', batch:'Z260215B' },
+    { kind:'中成药',  name:'六味地黄丸',     code:'YP002003', spec:'9g*10丸',     unitCoeff:10, prepSpec:'9g',     split:'是', prepUnit:'丸', minPkgUnit:'盒', purchase:1.20, retail:2.50, vendor:'北京同仁堂科技发展股份有限公司',approval:'国药准字Z11020162', batch:'Z260301C' },
+    { kind:'中成药',  name:'急支糖浆',       code:'YP002004', spec:'100ml',       unitCoeff:1,  prepSpec:'100ml',  split:'否', prepUnit:'ml', minPkgUnit:'瓶', purchase:2.30, retail:4.20, vendor:'太极集团重庆涪陵制药厂有限公司',approval:'国药准字Z50020062', batch:'Z260128D' },
+    { kind:'中药饮片',name:'黄芪',           code:'YP003001', spec:'500g/袋',     unitCoeff:1,  prepSpec:'500g',   split:'否', prepUnit:'g', minPkgUnit:'袋', purchase:0.60, retail:1.20, vendor:'甘肃陇西中药材有限公司',       approval:'国药准字Z20040001', batch:'Y260105A' },
+    { kind:'中药饮片',name:'当归',           code:'YP003002', spec:'500g/袋',     unitCoeff:1,  prepSpec:'500g',   split:'否', prepUnit:'g', minPkgUnit:'袋', purchase:0.80, retail:1.60, vendor:'岷县当归种植专业合作社',       approval:'国药准字Z20040002', batch:'Y260220B' },
+    { kind:'中药饮片',name:'金银花',         code:'YP003003', spec:'250g/袋',     unitCoeff:1,  prepSpec:'250g',   split:'否', prepUnit:'g', minPkgUnit:'袋', purchase:1.20, retail:2.50, vendor:'山东平邑金银花种植基地',       approval:'国药准字Z20040003', batch:'Y260310C' },
+    { kind:'配方颗粒',name:'黄芪配方颗粒',   code:'YP004001', spec:'10g*30袋',    unitCoeff:30, prepSpec:'10g',    split:'是', prepUnit:'袋', minPkgUnit:'盒', purchase:0.45, retail:0.90, vendor:'华润三九医药股份有限公司',     approval:'国药准字Z20100001', batch:'P260118A' },
+    { kind:'配方颗粒',name:'川芎配方颗粒',   code:'YP004002', spec:'10g*30袋',    unitCoeff:30, prepSpec:'10g',    split:'是', prepUnit:'袋', minPkgUnit:'盒', purchase:0.50, retail:1.00, vendor:'江阴天江药业有限公司',         approval:'国药准字Z20100002', batch:'P260225B' },
+    { kind:'麻醉药品',name:'盐酸吗啡注射液', code:'YP005001', spec:'10mg*1ml*5支',unitCoeff:5, prepSpec:'10mg',   split:'是', prepUnit:'支', minPkgUnit:'盒', purchase:12.00,retail:18.50,vendor:'东北制药集团股份有限公司',     approval:'国药准字H21022455', batch:'M260112A' },
+    { kind:'第二类精神药品',name:'地西泮片', code:'YP006001', spec:'2.5mg*24片',  unitCoeff:1,  prepSpec:'2.5mg',  split:'是', prepUnit:'片', minPkgUnit:'盒', purchase:0.20, retail:0.40, vendor:'江苏恩华药业股份有限公司',     approval:'国药准字H32020337', batch:'S260208A' }
   ];
 
   function genMockData() {
@@ -385,6 +386,7 @@
         drugName: drug.name, drugCode: drug.code,
         spec: drug.spec, unitCoeff: drug.unitCoeff,
         prepSpec: drug.prepSpec,
+        split: drug.split, prepUnit: drug.prepUnit, minPkgUnit: drug.minPkgUnit,
         purchasePrice: drug.purchase, retailPrice: drug.retail,
         qty: qty,
         batch: drug.batch + '-' + sInt(1, 99),
@@ -569,13 +571,18 @@
 
   var LOC_NAMES = { 'loc-c1-A':'西药库', 'loc-c1-B':'中药库', 'loc-c2-A':'藏药库', 'loc-a1-1-A':'门诊西药库', 'loc-a1-1-B':'门诊中药库' };
 
+  /* 发药单位：拆零商品→制剂单位，非拆零商品→最小包装单位 */
+  function dispUnit(r) {
+    return r.split === '是' ? (r.prepUnit || '片') : (r.minPkgUnit || '盒');
+  }
+
   function renderTable() {
     var tbody = $('dc-tbody');
     var start = (ST.page - 1) * ST.pageSize;
     var pageRows = ST.filtered.slice(start, start + ST.pageSize);
 
     if (pageRows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="21" class="table-empty">暂无数据</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="22" class="table-empty">暂无数据</td></tr>';
       return;
     }
 
@@ -598,6 +605,7 @@
         + '<td class="col-num">' + money(r.purchasePrice) + '</td>'
         + '<td class="col-num">' + money(r.retailPrice) + '</td>'
         + '<td class="col-num">' + esc(r.qty) + '</td>'
+        + '<td>' + esc(dispUnit(r)) + '</td>'
         + '<td class="col-num">' + money(r.amount) + '</td>'
         + '<td>' + esc(r.batch) + '</td>'
         + '<td title="' + esc(r.vendor) + '">' + esc(r.vendor) + '</td>'
@@ -648,14 +656,14 @@
       showToast('没有可导出的数据');
       return;
     }
-    var headers = ['药房','药品名称','药品编码','药品规格','患者姓名','性别','年龄','发药时间','发药人','开单科室','开单机构','最小换算系数','制剂规格','发药时进货价','发药时零售价','发药数量','零售金额','批次号','生产企业','批准文号','药品种类'];
+    var headers = ['药房','药品名称','药品编码','药品规格','患者姓名','性别','年龄','发药时间','发药人','开单科室','开单机构','最小换算系数','制剂规格','发药时进货价','发药时零售价','发药数量','发药单位','零售金额','批次号','生产企业','批准文号','药品种类'];
     var lines = [headers.join(',')];
     ST.filtered.forEach(function (r) {
       var row = [
         LOC_NAMES[r.loc] || r.loc, r.drugName, r.drugCode, r.spec, r.patient,
         r.sex === 'm' ? '男' : '女', r.age, fmtDT(r.dispenseAt),
         r.dispenser, r.dept, r.org, r.unitCoeff,
-        r.prepSpec, r.purchasePrice, r.retailPrice, r.qty, r.amount,
+        r.prepSpec, r.purchasePrice, r.retailPrice, r.qty, dispUnit(r), r.amount,
         r.batch, r.vendor, r.approval, r.kind
       ];
       lines.push(row.map(function (v) {

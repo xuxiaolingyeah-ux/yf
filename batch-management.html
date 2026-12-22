@@ -422,7 +422,6 @@
                 <th style="width:90px" class="num">零售价</th>
                 <th style="width:100px" class="num">拆零零售价</th>
                 <th style="width:90px" class="num">库存数量</th>
-                <th style="width:110px" class="num">库存量(大包装)</th>
                 <th style="width:90px" class="num">停用数量</th>
                 <th style="width:90px" class="num">预减数量</th>
                 <th style="width:180px">生产企业</th>
@@ -683,7 +682,7 @@
     var rows = ST.filtered.slice(start, start+ST.pageSize);
     var tbody = $("#listBody");
     if(rows.length===0){
-      tbody.innerHTML = '<tr><td colspan="37" class="col-status"><div class="bm-empty">暂无数据</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="36" class="col-status"><div class="bm-empty">暂无数据</div></td></tr>';
     } else {
       tbody.innerHTML = rows.map(function(r,i){
         var idx = start+i;
@@ -705,7 +704,6 @@
           '<td class="num">'+r.outPrice.toFixed(2)+'</td>'+
           '<td class="num">'+r.splitOutPrice.toFixed(2)+'</td>'+
           '<td class="num">'+r.stockQty+(r.stockQty!==0?' <span class="qty-unit">'+esc(r.minPkgUnit)+'</span>':'')+'</td>'+
-          '<td class="num">'+r.stockBig+(r.stockBig!==0?' <span class="qty-unit">'+esc(r.minPkgUnit)+'</span>':'')+'</td>'+
           '<td class="num">'+r.stopQty+(r.stopQty!==0?' <span class="qty-unit">'+esc(r.minPkgUnit)+'</span>':'')+'</td>'+
           '<td class="num">'+r.preQty+(r.preQty!==0?' <span class="qty-unit">'+esc(r.minPkgUnit)+'</span>':'')+'</td>'+
           '<td class="name-cell" title="'+esc(r.vendor)+'">'+esc(r.vendor)+'</td>'+

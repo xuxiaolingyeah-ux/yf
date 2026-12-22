@@ -754,8 +754,7 @@
     var checked = state.picked[r.key] ? " checked" : "";
     var ops = "";
     if (st.code === "mapped") {
-      ops = '<button class="link-btn" data-act="change" data-key="' + r.key + '">变更对照</button>' +
-        '<button class="link-btn" data-act="cancel" data-key="' + r.key + '">取消对照</button>';
+      ops = '<button class="link-btn" data-act="cancel" data-key="' + r.key + '">取消对照</button>';
     }
     return '<tr class="' + (state.picked[r.key] ? "is-picked" : "") + (state.selKey === r.key ? " is-sel" : "") + '" data-row="' + r.key + '">' +
       '<td class="pm-f1"><label class="check"><input type="checkbox" data-pick="' + r.key + '"' + checked + '><span class="check-box"></span></label></td>' +
@@ -950,8 +949,7 @@
 
   function syncMapBtn() {
     var r = state.selKey ? rowOf(state.selKey) : null;
-    var has = !!(r && map()[r.key]);
-    $("btnMap").textContent = has ? "变更对照" : "对照";
+    $("btnMap").textContent = "对照";
     $("btnMap").disabled = !(r && state.catId);
   }
 
